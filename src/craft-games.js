@@ -1,20 +1,20 @@
 import { paperCrafts, paperFigure } from './paper-folds.js';
+import { courseBoard, mountCourse } from './harbor-course-view.js';
 import { at, harborBackdrop, mark, picture } from './harbor-view.js';
 
 const nurseryArt = 'harbor-seed-tray.png';
 const planterArt = 'harbor-planter.png';
 const games = {
-  boat: { title: 'Cove Cup', rule: 'Tap Paddle to race. Steer into the glowing current for a boost.', done: 'Race complete!', art: 'harbor-shore.webp' },
-  plane: { title: 'Cliffside Glide', rule: 'Drag the plane up and down to fly through the hoops.', done: 'Flight complete!', art: 'harbor-shore.webp' },
+  boat: { title: 'Cove Cup', rule: 'Drag left or right. Ride the bright currents and steer around rocks.', done: 'Race complete!', art: 'harbor-shore.webp' },
+  plane: { title: 'Cliffside Glide', rule: 'Drag up or down. Fly through hoops and line up with the landing flags.', done: 'Flight complete!', art: 'harbor-shore.webp' },
   cup: { title: 'Catch the Seeds', rule: 'Slide your cup under the falling seeds. Catch three.', done: 'Seed catch complete!', art: 'harbor-overhead-planting.webp' },
   tulip: { title: 'Flower Cards', rule: 'Pick the paper flower that matches each card.', done: 'Three flower cards ready!', art: 'harbor-overhead-planting.webp' },
   dog: { title: 'Puppy Puppet', rule: 'Tap the pencil marks to draw a face on your puppet.', done: 'Your puppy is ready for a show!', art: 'harbor-overhead-planting.webp' },
   bookmark: { title: 'Mark the Page', rule: 'Put your paper bookmark on the corner with a leaf.', done: 'Three pages marked!', art: 'harbor-overhead-planting.webp' },
-  food: { title: 'Seed Nursery', rule: 'Plant a seed in each cell, then tap again to water it.', done: 'A few days later, the seedlings sprout!', art: 'harbor-overhead-planting.webp' },
-  reuse: { title: 'Find the Light', rule: 'Move the reused planter onto the sunny pad.', done: 'Your planter has a sunny home!', art: 'harbor-garden.webp' },
+  food: { title: 'Seed Nursery', rule: 'Tap the soil to plant. Drag the can over the seeds to water them.', done: 'A few days later, the seedlings sprout!', art: 'harbor-overhead-planting.webp' },
+  reuse: { title: 'Find the Light', rule: 'The shade moves. Help the reused planter find the sun.', done: 'Your planter has a sunny home!', art: 'harbor-garden.webp' },
 };
 
-const flight = [39, 24, 47, 31, 42];
 const lanes = [25, 70, 41, 76, 53];
 const choiceColors = [340, 44, 268];
 
@@ -27,24 +27,22 @@ function craftPiece(kind) {
   return picture(kind === 'food' ? nurseryArt : planterArt);
 }
 
-function motionBoard(kind) {
-  return `<div class="cg-field cg-${kind}">
+function cupBoard() {
+  return `<div class="cg-field cg-cup">
     <div class="cg-target" aria-hidden="true"></div>
-    <div class="cg-player">${craftPiece(kind)}</div>
-    ${kind === 'boat' ? `<div class="cg-rival">${craftPiece('boat')}</div><div class="cg-finish-line"></div>` : ''}
+    <div class="cg-player">${craftPiece('cup')}</div>
   </div>
   <div class="cg-controller" hidden>
-    ${gameButton('minus', kind === 'cup' ? '‹' : '↑', kind === 'cup' ? 'aria-label="Steer left"' : 'aria-label="Steer up"')}
-    ${kind === 'boat' ? gameButton('boost','Paddle') : ''}
-    ${gameButton('plus', kind === 'cup' ? '›' : '↓', kind === 'cup' ? 'aria-label="Steer right"' : 'aria-label="Steer down"')}
+    ${gameButton('minus','‹','aria-label="Move cup left"')}
+    ${gameButton('plus','›','aria-label="Move cup right"')}
   </div>
-  ${gameButton('start', kind === 'boat' ? 'Start race' : kind === 'plane' ? 'Launch plane' : 'Start catching')}`;
+  ${gameButton('start','Start catching')}`;
 }
 
 function activityBoard(kind) {
   if (kind === 'food') return `<div class="cg-nursery">${picture(nurseryArt)}<div>
     ${Array.from({length:6}, (_, index) => gameButton(`water-${index}`, '', `aria-label="Plant seed in cell ${index+1}"`)).join('')}
-    </div></div>`;
+    </div></div><div class="cg-watering-tool" aria-hidden="true">${picture('ranger-copper-can.webp')}</div>`;
   if (kind === 'dog') return `<div class="cg-dog-face">${paperFigure(paperCrafts.dog)}
     <div>${['Left eye','Right eye','Nose'].map((label,i) => gameButton(`draw-${i}`, '', `aria-label="${label}"`)).join('')}</div></div>`;
   if (kind === 'tulip') return `<div class="cg-flower-card" aria-hidden="true">${craftPiece(kind)}</div><div class="cg-color-row">
@@ -57,11 +55,11 @@ function activityBoard(kind) {
     <div class="cg-carry-planter">${picture(planterArt)}</div></div>`;
 }
 
-export function projectGameScene(kind, canExit = false) {
+export function projectGameScene(kind, canExit = false, record) {
   const game = games[kind];
   return [`${harborBackdrop(game.art)}<div class="cg-game" data-project-game="${kind}">
     <div class="cg-title"><b>${game.title}</b><output></output></div>
-    ${['boat','plane','cup'].includes(kind) ? motionBoard(kind) : activityBoard(kind)}
+    ${kind === 'boat' || kind === 'plane' ? courseBoard(kind, record) : kind === 'cup' ? cupBoard() : activityBoard(kind)}
     <div class="hf-caption cg-message" role="status">${game.rule}</div>
     <button type="button" class="hb-place hb-key hb-forward cg-next" style="${at(91,84,7)}" data-hb="project-continue"
       aria-label="Continue after playing" ${canExit ? '' : 'hidden'}>${mark('arrow')}</button>
@@ -69,31 +67,42 @@ export function projectGameScene(kind, canExit = false) {
   </div>`, game.rule];
 }
 
-export function mountProjectGame(node, cue) {
+export function mountProjectGame(node, cue, recordRun) {
   const kind = node.dataset.projectGame;
   const result = node.querySelector('output');
   const message = node.querySelector('.cg-message');
   let finished = false;
-  function finish(detail = games[kind].done) {
+  function finish(detail = games[kind].done, run) {
     if (finished || !node.isConnected) return;
     finished = true;
-    message.textContent = detail;
+    const personalBest = run && recordRun(run);
+    message.textContent = personalBest ? `${detail} New best!` : detail;
     node.querySelector('.cg-next').hidden = false;
     node.querySelector('.cg-retry').hidden = false;
     cue('workshop-output');
   }
 
-  if (['boat','plane','cup'].includes(kind)) {
-    runMotion(node, kind, result, cue, finish);
-    return;
-  }
+  if (kind === 'boat' || kind === 'plane') return mountCourse(node,cue,finish);
+  if (kind === 'cup') return runCup(node,result,cue,finish);
 
   let round = 0;
+  let shiftingLight = false;
+  const sunnySpots = [1,0,2];
   const choices = [...node.querySelectorAll('[data-cg]')];
   const order = kind === 'bookmark' ? [1,2,0] : [0,2,1];
   if (kind === 'dog') node.classList.add('cg-undrawn');
   if (kind === 'tulip') showCard();
   if (kind === 'bookmark') showPage();
+  if (kind === 'reuse') showSun();
+
+  function showSun() {
+    choices.forEach((button,i) => {
+      const sunny = i === sunnySpots[round];
+      button.classList.toggle('cg-sunny', sunny);
+      button.innerHTML = sunny ? '<b>Sunlight</b><span aria-hidden="true">☀</span>' : '<b>Shade</b>';
+      button.setAttribute('aria-label', sunny ? 'Place in sunlight' : 'Place in shade');
+    });
+  }
 
   function showCard() {
     node.querySelector('.cg-flower-card').innerHTML = paperFigure({...paperCrafts.tulip,hue:choiceColors[order[round]]});
@@ -105,12 +114,13 @@ export function mountProjectGame(node, cue) {
     });
   }
   function choose(button,index) {
-    if (finished || button.classList.contains('cg-done')) return;
-    if ((kind === 'tulip' || kind === 'bookmark') && index !== order[round] || kind === 'reuse' && index !== 1) {
+    if (finished || shiftingLight || button.classList.contains('cg-done')) return;
+    if ((kind === 'tulip' || kind === 'bookmark') && index !== order[round] || kind === 'reuse' && index !== sunnySpots[round]) {
       button.classList.remove('cg-wrong');
       void button.offsetWidth;
       button.classList.add('cg-wrong');
       cue('retry');
+      if (kind === 'reuse') message.textContent = 'That spot is in shade. Find the sun.';
       return;
     }
     if (kind === 'food' && !button.classList.contains('cg-seeded')) {
@@ -119,49 +129,88 @@ export function mountProjectGame(node, cue) {
       cue('paper');
       return;
     }
-    if (['food','dog','reuse'].includes(kind)) button.classList.add('cg-done');
+    if (kind === 'food' || kind === 'dog') button.classList.add('cg-done');
     if (kind === 'bookmark') button.classList.add('cg-bookmarked');
-    if (kind === 'reuse') node.classList.add('cg-planted');
+    if (kind === 'reuse') {
+      const planter = node.querySelector('.cg-carry-planter');
+      planter.style.setProperty('--planter-spot', `${8+index*33}%`);
+      node.classList.add('cg-planted');
+    }
     cue(kind === 'food' ? 'pour' : 'paper');
     round++;
-    const total = kind === 'food' ? 6 : kind === 'reuse' ? 1 : 3;
+    const total = kind === 'food' ? 6 : 3;
     result.textContent = `${round} / ${total}`;
     if (round === total) {
       if (kind === 'food') {
         const nursery = node.querySelector('.cg-nursery');
         nursery.classList.add('cg-sprouted');
+        node.querySelector('.cg-watering-tool').hidden = true;
         nursery.querySelector('img').src = new URL('../assets/harbor-sprout-tray.png', import.meta.url).href;
       }
       return finish();
     }
     if (kind === 'tulip') showCard();
     if (kind === 'bookmark') showPage();
+    if (kind === 'reuse') {
+      shiftingLight = true;
+      message.textContent = round === 1 ? 'Later that morning, the sunlight moves.' : 'One last sunny spot for the afternoon.';
+      setTimeout(() => {
+        if (!node.isConnected) return;
+        showSun();
+        shiftingLight = false;
+      }, 460);
+    }
   }
   choices.forEach((button,index) => button.addEventListener('click', () => choose(button,index)));
+  if (kind === 'food') carryTool(node.querySelector('.cg-watering-tool'), (x,y) => {
+    const index = choices.indexOf(document.elementFromPoint(x,y)?.closest('[data-cg]'));
+    if (index >= 0 && choices[index].classList.contains('cg-seeded')) choose(choices[index],index);
+  });
+  if (kind === 'reuse') carryTool(node.querySelector('.cg-carry-planter'), null, (x,y) => {
+    const index = choices.indexOf(document.elementFromPoint(x,y)?.closest('[data-cg]'));
+    if (index >= 0) choose(choices[index],index);
+  });
 }
 
-function runMotion(node, kind, result, cue, finish) {
+function carryTool(tool, sweep, drop) {
+  let pointer;
+  let origin;
+  tool.addEventListener('pointerdown', event => {
+    if (pointer !== undefined || event.button !== 0) return;
+    pointer = event.pointerId;
+    origin = [event.clientX,event.clientY];
+    tool.setPointerCapture(pointer);
+    tool.classList.add('cg-tool-held');
+  });
+  tool.addEventListener('pointermove', event => {
+    if (pointer !== event.pointerId) return;
+    tool.style.translate = `${event.clientX-origin[0]}px ${event.clientY-origin[1]}px`;
+    sweep?.(event.clientX,event.clientY);
+  });
+  function end(event) {
+    if (pointer !== event.pointerId) return;
+    pointer = undefined;
+    tool.style.removeProperty('translate');
+    tool.classList.remove('cg-tool-held');
+    if (event.type === 'pointerup') drop?.(event.clientX,event.clientY);
+  }
+  tool.addEventListener('pointerup', end);
+  tool.addEventListener('pointercancel', end);
+  tool.addEventListener('lostpointercapture', end);
+}
+
+function runCup(node, result, cue, finish) {
   const start = node.querySelector('[data-cg=start]');
   const controller = node.querySelector('.cg-controller');
   const field = node.querySelector('.cg-field');
   const player = node.querySelector('.cg-player');
-  const rival = node.querySelector('.cg-rival');
   const target = node.querySelector('.cg-target');
-  const isBoat = kind === 'boat';
-  const isPlane = kind === 'plane';
-  const minimum = isBoat ? 28 : 18;
-  const maximum = isBoat ? 76 : 84;
-  let axis = isBoat ? 54 : 50;
+  let axis = 50;
   let running = false;
-  let last = 0, elapsed = 0, stage = 0, hits = 0, score = 0, opponent = 0, thrust = 0;
+  let last = 0, elapsed = 0, stage = 0, hits = 0;
 
   function move(percentage) {
-    axis = Math.max(minimum, Math.min(percentage, maximum));
-  }
-  function paddle() {
-    if (!running) return;
-    thrust = Math.min(10, thrust + 4.2);
-    cue('splash');
+    axis = Math.max(18, Math.min(percentage, 84));
   }
   start.addEventListener('click', () => {
     running = true;
@@ -172,73 +221,50 @@ function runMotion(node, kind, result, cue, finish) {
   });
   controller.querySelector('[data-cg=minus]').addEventListener('click', () => move(axis-10));
   controller.querySelector('[data-cg=plus]').addEventListener('click', () => move(axis+10));
-  controller.querySelector('[data-cg=boost]')?.addEventListener('click', paddle);
   let pointer;
   function aim(event) {
     const bounds = field.getBoundingClientRect();
-    move(isBoat || isPlane ? (event.clientY-bounds.top)/bounds.height*100 : (event.clientX-bounds.left)/bounds.width*100);
+    move((event.clientX-bounds.left)/bounds.width*100);
   }
   field.addEventListener('pointerdown', event => {
     if (!running || event.button !== 0 || pointer !== undefined) return;
     pointer = event.pointerId;
     field.setPointerCapture(pointer);
     aim(event);
-    if (isBoat) paddle();
   });
   field.addEventListener('pointermove', event => { if (event.pointerId === pointer) aim(event); });
   field.addEventListener('lostpointercapture', event => { if (event.pointerId === pointer) pointer = undefined; });
   node.addEventListener('keydown', event => {
-    if (!running) return;
-    if (['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].includes(event.key)) {
-      event.preventDefault();
-      move(axis + (['ArrowLeft','ArrowUp'].includes(event.key) ? -6 : 6));
-    }
+    if (!running || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    move(axis + (event.key === 'ArrowLeft' ? -6 : 6));
   });
-
-  function end(text) {
-    running = false;
-    controller.hidden = true;
-    field.classList.add('cg-ended');
-    finish(text);
-  }
 
   function frame(now) {
     if (!node.isConnected || !running) return;
     const dt = last ? Math.min(.05,(now-last)/1000) : 0;
     last = now;
     elapsed += dt;
-    if (isBoat) {
-      const current = 48 + Math.sin(elapsed * .78) * 17;
-      const inCurrent = Math.abs(axis-current) <= 12;
-      score += dt * (5.8 + thrust + (inCurrent ? 1.9 : 0));
-      opponent += dt * (8.1 + Math.sin(elapsed * .82) * .68);
-      thrust = Math.max(0, thrust - dt * 7.2);
-      target.style.top = `${current}%`;
-      player.style.left = `${10 + Math.min(100,score)*.78}%`;
-      player.style.top = `${axis}%`;
-      rival.style.left = `${10 + Math.min(100,opponent)*.78}%`;
-      result.textContent = `${Math.floor(Math.min(100,score))}%`;
-      if (score >= 100) return end(opponent < 100 ? 'You won the Cove Cup!' : 'You reached the finish!');
-    } else {
-      const cycle = isPlane ? 2.75 : 2.25;
-      const phase = (elapsed % cycle) / cycle;
-      const markers = isPlane ? flight : lanes;
-      const passed = phase >= .81;
-      const marker = markers[stage % markers.length];
-      target.style.left = `${isPlane ? 102 - phase*96 : marker}%`;
-      target.style.top = `${isPlane ? marker : 6 + phase*83}%`;
-      player.style.left = `${isPlane ? 24 : axis}%`;
-      player.style.top = `${isPlane ? axis : 75}%`;
-      if (passed && Math.floor(elapsed/cycle) === stage) {
-        if (Math.abs(axis-marker) < (isPlane ? 12 : 13)) {
-          hits++;
-          cue(isPlane ? 'pinwheel' : 'paper');
-          target.animate([{scale:'1.2'},{scale:'0'}], {duration:180});
-        }
-        stage++;
-        result.textContent = isPlane ? `${hits} / ${flight.length} hoops` : `${hits} / 3 seeds`;
-        if (isPlane && stage >= flight.length) return end(`Flight complete · ${hits} of ${flight.length} hoops!`);
-        if (!isPlane && (hits >= 3 || stage >= 9)) return end(`You caught ${hits} of 3 seeds!`);
+    const cycle = 2.25;
+    const phase = (elapsed % cycle) / cycle;
+    const marker = lanes[stage % lanes.length];
+    target.style.left = `${marker}%`;
+    target.style.top = `${6 + phase*83}%`;
+    player.style.left = `${axis}%`;
+    player.style.top = '75%';
+    if (phase >= .81 && Math.floor(elapsed/cycle) === stage) {
+      if (Math.abs(axis-marker) < 13) {
+        hits++;
+        cue('paper');
+        target.animate([{scale:'1.2'},{scale:'0'}], {duration:180});
+      }
+      stage++;
+      result.textContent = `${hits} / 3 seeds`;
+      if (hits >= 3 || stage >= 9) {
+        running = false;
+        controller.hidden = true;
+        field.classList.add('cg-ended');
+        return finish(`You caught ${hits} of 3 seeds!`);
       }
     }
     requestAnimationFrame(frame);

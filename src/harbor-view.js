@@ -71,14 +71,14 @@ export function toolbar(muted) {
   </div>`;
 }
 
-export function caseScene(state) {
-  return [`${backdrop(areas[0].art)}
-    ${prop('harbor-police-badge.png', 25, 57, 10, 'hb-case-badge')}
-    ${control('case', 'Catch up with the gull that took the ranger badge', picture('harbor-gull.png'), 33, 45, 17, 'hb-gull hb-hint')}
-    ${prop('beach-kraft-bag.png', 82, 82, 15)}
-    ${prop(litterPiece('sheet')[0], 45, 72, 7, 'hb-case-paper')}
-    ${state.loadout.reuse ? `<div class="hb-route-bonus">${state.loadout.reuse * 3} bonus finds</div>` : ''}`,
-  'The cheeky gull stole the park ranger badge! Follow it and pick up the litter it scatters.'];
+export function caseScene() {
+  return [`${backdrop('harbor-fair-opening.webp')}
+    <div class="hb-fair-story"><h1>Save the Craft Fair</h1><p>A gust scattered the supplies.<br>Let’s make something from what we find.</p></div>
+    ${prop('harbor-gull.png', 65, 39, 16, 'hb-gull hb-fair-gull')}
+    ${prop('beach-kraft-bag.png', 80, 82, 15, 'hb-bag')}
+    ${control('case', 'Catch the scrap of paper and start the beach cleanup',
+      picture(litterPiece('sheet')[0]) + '<span>Catch the paper</span>', 54, 70, 16, 'hb-fair-task')}`,
+  'The wind scattered the craft fair supplies. Catch a piece of paper to start the beach cleanup.'];
 }
 
 export function cleanupScene(state) {
@@ -89,7 +89,10 @@ export function cleanupScene(state) {
   const bonusCount = count - coreCount;
   const finished = coreCount === area.required;
   const bonusTotal = total - area.required;
-  const meterLabel = bonusTotal ? `${coreCount} / ${area.required} · +${bonusCount} / ${bonusTotal}` : `${count} / ${total}`;
+  const meterLabel = state.litterVersion === 4 ?
+    (finished ? `${count} / ${total} cleaned` : `${coreCount} / ${area.required}`) :
+    bonusTotal ? `${coreCount} / ${area.required} · +${bonusCount} / ${bonusTotal}` : `${count} / ${total}`;
+  const goal = {paper:'Find paper to make the first fair toy.',food:'Find scraps for the fair’s seed tray.',reuse:'Find a pot for the fair’s planter.'}[area.route];
   const pieces = area.pieces.map(([key, x, y, size = 5, turn = 0, pose = 'flat'], index) => {
     const [file, label] = litterPiece(key);
     if (state.picked.includes(index)) return '';
@@ -98,8 +101,9 @@ export function cleanupScene(state) {
   const bagStock = state.picked.slice(-3).map(index => scrapRig(litterPiece(area.pieces[index][0])[0], asset)).join('');
   const [bagX, bagY] = area.bag;
   return [`${backdrop(area.art)}
+    ${state.litterVersion === 4 ? `<div class="hb-hunt-goal">${finished ? 'Workshop bag ready' : goal}</div>` : ''}
     <div class="hb-search-meter">
-      <div class="hb-search-track" role="progressbar" aria-label="Litter collected" aria-valuetext="${coreCount} of ${area.required} main finds${bonusTotal ? ` and ${bonusCount} of ${bonusTotal} Scout Tower bonuses` : ''}" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${count}" style="--filled:${count / total * 100}%">
+      <div class="hb-search-track" role="progressbar" aria-label="Litter collected" aria-valuetext="${coreCount} of ${area.required} main finds${bonusTotal ? ` and ${bonusCount} of ${bonusTotal} extra finds` : ''}" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${count}" style="--filled:${count / total * 100}%">
         <i></i><span aria-hidden="true">${meterLabel}</span>
       </div>
       ${count === total ? '' : '<button class="hb-search-clue" type="button" data-hb="clue" aria-label="Show a hint for one hidden item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><path d="m14 14 5 5"/></svg></button>'}
@@ -109,13 +113,13 @@ export function cleanupScene(state) {
     ${bagStock ? `<div class="hb-place hb-prop hb-bag-stock" style="${at(bagX, bagY - 4, 9.4)}" aria-hidden="true">${bagStock}</div>` : ''}
     ${prop('beach-kraft-bag-lip.png', bagX, bagY, 15, 'hb-bag-lip')}
     ${pieces}${state.area === 1 ? control('gull', 'Watch the gull', picture('harbor-gull.png'), 18, 41, 9, 'hb-gull hb-decoy') : ''}
-    ${state.area !== 1 && !state.picked.length ? `<div class="hb-trail-gull" aria-hidden="true">${picture('harbor-gull.png')}${picture('harbor-police-badge.png')}</div>` : ''}
+
     ${finished ? forward('Take this bag to the sorting bins') : ''}`,
-    finished ? `${area.name} is clean. Tap the arrow to move on.${count < total ? ' Or look for the Scout Tower bonus pieces.' : ''}` : `${area.name}. Tap or drag the litter into the paper bag. ${area.required - coreCount} main pieces left.`];
+    finished ? `${area.name} is clean. Tap the arrow to move on.${count < total ? ' Or look for the remaining litter to finish cleaning this spot.' : ''}` : `${area.name}. Tap or drag the litter into the paper bag. ${area.required - coreCount} main pieces left.`];
 }
 
 export function dockScene(state, selected, sailing) {
-  const inactive = state.litterVersion === 3 ? [missionArea(state).route] : cargoKeys.filter(key => !Object.hasOwn(state.built, key));
+  const inactive = state.litterVersion >= 3 ? [missionArea(state).route] : cargoKeys.filter(key => !Object.hasOwn(state.built, key));
   const loaders = inactive.map((key, i) => {
     const x = [16, 32, 47][i];
     if (sailing === key) return '';
@@ -128,7 +132,7 @@ export function dockScene(state, selected, sailing) {
       picture('harbor-bell.png'), 68, 73, 8, selected ? 'hb-bell hb-hint' : 'hb-bell')}
     ${selected && !sailing ? prop(routes[selected].input, 78, 40, 8, 'hb-route-icon') : ''}`,
   selected ? `Send this bin to the ${routes[selected].name}. Tap the bell or drag the bin aboard.` :
-    state.litterVersion === 3 ? `Load the bin for the ${routes[inactive[0]].name}.` :
+    state.litterVersion >= 3 ? `Load the bin for the ${routes[inactive[0]].name}.` :
       'Choose a sorting bin to send its materials to a workshop.'];
 }
 
@@ -136,13 +140,15 @@ export function gardenScene(state) {
   let overlay;
   let message;
   if (state.phase === 'festival') {
-    overlay = `${prop('harbor-police-badge.png', 50, 26, 10, 'hb-celebrate hb-returned-badge')}${prop('harbor-gull.png', 36, 39, 15, 'hb-gull hb-returning-gull')}
+    overlay = `<div class="hb-fair-open">The Craft Fair is open!</div>
+      ${prop('harbor-festival-flags.png', 51, 45, 43, 'hb-celebrate')}
+      ${prop('harbor-gull.png', 36, 39, 12, 'hb-gull hb-returning-gull')}
       ${state.crafts.length ? control('craft-book', 'Open the paper craft book', '<span>Paper crafts</span>', 16, 36, 16, 'hb-key hb-forward hb-next-patrol hb-gallery-shortcut') : ''}
       ${control('gallery-food', 'Play the seed nursery', '<span>Seed nursery</span>', 17, 60, 16, 'hb-key hb-forward hb-next-patrol hb-gallery-shortcut')}
       ${control('gallery-reuse', 'Play with the reused planter', '<span>Planter game</span>', 83, 60, 16, 'hb-key hb-forward hb-next-patrol hb-gallery-shortcut')}
       <a class="hb-music-credit" href="https://www.scottbuckley.com.au/library/simplicity/" target="_blank" rel="noopener noreferrer">Music by Scott Buckley · CC BY 4.0</a>
       ${control('replay', 'Start another cleanup patrol with your upgrades', mark('crank') + '<span>Next patrol</span>', 91, 86, 12, 'hb-key hb-forward hb-next-patrol hb-hint')}`;
-    message = 'Badge recovered! Your clean community garden has flowers grown with compost and a reused plant pot. Open your paper craft book to fold or play again. You can start another cleanup patrol.';
+    message = 'The Craft Fair is open. Your recycled paper toys, seed tray, and reused planter helped bring it back. Open your paper craft book to fold or play again. You can start another cleanup patrol.';
   }
   return [`${backdrop(areas[0].art)}${builds(state, state.phase === 'festival')}${overlay}`, message];
 }
@@ -159,7 +165,7 @@ export function workshopGallery(state) {
     ${art}<small>${material}</small><strong>${name}</strong>${state.paid.includes(key) ? '<span>✓ Made and played</span>' : '<span>Upcoming project</span>'}
     </article>`).join('');
   return [`${backdrop('harbor-overhead-planting.webp')}<section class="hb-gallery">
-    <h2>Ranger workshop</h2><div>${cards}</div></section>
+    <h2>Craft Fair preparations</h2><div>${cards}</div></section>
     ${control('next-project', complete ? 'Return to the garden' : 'Start the next cleanup', mark('arrow'), 93, 85, 6.5, 'hb-key hb-forward')}`,
   complete ? 'All three workshop projects are ready.' : 'Project complete. Follow the trail to your next cleanup.'];
 }

@@ -23,3 +23,10 @@ export const harborHunts = [
     ['orange',42,76,3.6,15,'shade'], ['snip',72,91,4.4,24,'hidden'], ['corn',24,92,4.6,-22,'flat'],
   ], bonus: [['core',38,83,4.2,22,'flat'], ['pot',64,94,4.7,22,'shade'], ['peel',8,94,4.6,-21,'flat'], ['news',22,75,4.1,-6,'shade']] },
 ];
+
+// Pickups near each path teach the search before the tucked-away bonus pieces.
+export const fairHunts = [
+  { core: [1,8,4,11,12,2,9], extra: [5,10,13] },
+  { core: [3,9,0,10,2,8], extra: [4,5,11] },
+  { core: [0,8,4,3,1,5,14,2], extra: [9,11,13] },
+];

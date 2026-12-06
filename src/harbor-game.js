@@ -1,7 +1,7 @@
 import { run as runSorting } from './pond-workshop.js';
 import { pondSound } from './pond-sound.js';
 import { aimRig, attachRig, playRig } from './sorting-yard-rig.js';
-import { areas, missionArea, missionLoad, newMission, nextWorkshopStop, readMission, routes, saveMission } from './harbor-missions.js';
+import { areas, missionArea, missionLoad, newMission, nextWorkshopStop, readMission, recordCourse, routes, saveMission } from './harbor-missions.js';
 import { addSurfaceEffect, workshopScene } from './harbor-factory.js';
 import { mountProjectGame, projectGameScene } from './craft-games.js';
 import { bindCraft, craftScene } from './harbor-paper-craft.js';
@@ -92,7 +92,7 @@ function render({ focus = keyboard } = {}) {
   sorting.hidden = true;
   scene.hidden = controls.hidden = false;
   const project = activeProject();
-  const [html, message] = project ? projectGameScene(project, Boolean(galleryGame) || state.phase === 'craftbook') : state.phase === 'case' ? caseScene(state) :
+  const [html, message] = project ? projectGameScene(project, Boolean(galleryGame) || state.phase === 'craftbook', state.records[project]) : state.phase === 'case' ? caseScene(state) :
     state.phase === 'clean' ? cleanupScene(state) :
     state.phase === 'dock' ? dockScene(state, selectedCargo, sailing) :
     inCraft() ? craftScene(state) :
@@ -130,7 +130,11 @@ function render({ focus = keyboard } = {}) {
   controls.innerHTML = toolbar(mute);
   say(message);
   scene.querySelectorAll('[data-rig]').forEach(node => attachRig(node.parentElement));
-  if (project) mountProjectGame(scene.querySelector('[data-project-game]'), key => sound.cue(key));
+  if (project) mountProjectGame(scene.querySelector('[data-project-game]'), key => sound.cue(key), run => {
+    const improved = recordCourse(state, project, run);
+    if (improved) persist();
+    return improved;
+  });
   else if (inCraft()) bindCraft(scene, state, advanceFold, key => sound.cue(key));
   const workbench = scene.querySelector('.hf-surface');
   if (workbench) bindWorkshop(workbench, {
@@ -213,7 +217,7 @@ async function work(button) {
   await wait(step.action === 'time' ? 1150 : 310);
   commitMaterial();
   if (step.action === 'fold' || step.action === 'plant') burst(...boxCenter(surface.querySelector('.hf-material')), 8, 'glint');
-  await wait(420);
+  await wait(235);
   state.step++;
   busy = false;
   render();
@@ -303,8 +307,10 @@ async function action(button, origin) {
     busy = true;
     stage.classList.add('hb-case-chase');
     sound.cue('pinwheel');
-    say('The gull grabs the badge and bolts toward the shore!');
-    await wait(820);
+    say('The wind swept the fair supplies toward the beach. Let’s bring back something we can make.');
+    const rescue = scene.querySelector('.hb-fair-task');
+    if (rescue) travel(rescue, scene.querySelector('.hb-bag'), 410, .38);
+    await wait(510);
     stage.classList.remove('hb-case-chase');
     state.phase = 'clean';
     busy = false;
@@ -392,7 +398,7 @@ async function action(button, origin) {
     return;
   }
   if (key === 'forward') {
-    if (state.phase === 'clean' && state.litterVersion !== 3 && state.area < areas.length - 1) {
+    if (state.phase === 'clean' && state.litterVersion < 3 && state.area < areas.length - 1) {
       state.area++;
       state.picked = [];
     } else state.phase = state.phase === 'clean' ? 'sort' : 'market';
@@ -521,7 +527,7 @@ for (const file of [...areas.map(area => area.art), ...Object.values(routes).map
   ...new Set(missionLoad(state).map(([file]) => file)),
   ...['paper','food','reuse','pulper','planting'].map(kind => `harbor-overhead-${kind}.webp`),
   'harbor-gull.png', 'harbor-police-badge.png', 'harbor-ferry.png', 'beach-kraft-bag.png',
-  'harbor-seed-tray.png', 'harbor-sprout-tray.png']) {
+  'harbor-seed-tray.png', 'harbor-sprout-tray.png', 'harbor-fair-opening.webp', 'harbor-race-channel.webp']) {
   const image = new Image();
   image.src = asset(file);
 }

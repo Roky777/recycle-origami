@@ -15,11 +15,12 @@ export function craftScene(state) {
     const atMill = state.phase === 'factory';
     const choices = Object.entries(paperCrafts).map(([key, item]) => {
       const unlocked = state.crafts.includes(key);
-      const fresh = key === available && atMill;
+      const firstFairChoice = state.litterVersion === 4 && !state.crafts.length && (key === 'plane' || key === 'boat');
+      const fresh = atMill && (key === available || firstFairChoice);
       return `<button data-hb="craft-pick-${key}" ${unlocked || fresh ? '' : 'disabled'}>
         ${paperFigure(item)}<strong>${item.name}</strong><span>${fresh ? 'New sheet' : unlocked ? 'Fold again' : `${item.folds.length} folds`}</span></button>`;
     }).join('');
-    const note = available && !atMill ? `Make another sheet at the mill to unlock the ${paperCrafts[available].name.toLowerCase()}.` : 'Pick a model to fold.';
+    const note = available && !atMill ? `Make another sheet at the mill to unlock the ${paperCrafts[available].name.toLowerCase()}.` : atMill && !state.crafts.length ? 'Make a plane to fly or a boat to race.' : 'Pick a model to fold.';
     return [`${workbench()}<section class="hc-book" aria-label="Paper craft book"><h2>Paper craft book</h2>
       <div>${choices}</div><p>${note}</p>
       ${available && !atMill ? '<button class="hc-book-make" data-hb="craft-make-sheet">Make another sheet</button>' : ''}</section>

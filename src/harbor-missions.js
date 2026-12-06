@@ -1,6 +1,6 @@
 import { paperCrafts } from './paper-folds.js';
 import { litter } from './harbor-litter.js';
-import { harborHunts } from './harbor-hunts.js';
+import { fairHunts, harborHunts } from './harbor-hunts.js';
 
 export const areas = [
   { name: 'Community garden', art: 'harbor-garden.webp', bag: [85, 85], replaySpots: [
@@ -28,13 +28,18 @@ export const sortingLoad = load(areas);
 export function missionArea(state, index = state.area) {
   if (state.litterVersion === 1) return { ...originalAreas[index], required: originalAreas[index].pieces.length };
   const area = areas[index];
+  if (state.litterVersion === 4) {
+    const { core, extra } = fairHunts[index];
+    const hunt = harborHunts[index];
+    return { ...area, route: hunt.route, required: core.length, pieces: [...core,...extra].map(i => hunt.pieces[i]) };
+  }
   const hunt = state.litterVersion === 3 ? harborHunts[index] : area;
   const bonusCount = state.litterVersion === 3 ? state.loadout?.reuse ?? 0 : state.loadout?.reuse >= 3 ? 2 : state.loadout?.reuse >= 1 ? 1 : 0;
   return { ...area, route: hunt.route, required: hunt.pieces.length, pieces: [...hunt.pieces, ...hunt.bonus.slice(0, bonusCount)] };
 }
 export function missionLoad(state) {
   if (state.litterVersion === 1) return originalLoad;
-  if (state.litterVersion === 3) {
+  if (state.litterVersion >= 3) {
     const { required, pieces } = missionArea(state);
     // Keep core pieces in their usual order and only sort bonus pieces that made it into the bag.
     return pieces.filter((_, index) => index < required || state.picked.includes(index)).map(([key]) => litter[key]);
@@ -43,6 +48,7 @@ export function missionLoad(state) {
 }
 export const litterPiece = key => litter[key];
 export const cargoKeys = ['paper', 'food', 'reuse'];
+export const fairOrder = [1,0,2];
 
 // Every action has a visible material output or change before the next control lights up.
 export const routes = {
@@ -108,8 +114,8 @@ const getLevels = levels => Object.fromEntries(cargoKeys.map(kind => [
 ]));
 export const newMission = (owned = {}, flags = false, progress = {}) => {
   const levels = getLevels(progress.levels);
-  return { phase: 'case', area: 0, picked: [], sorted: 0, route: null, step: 0,
-    coins: progress.coins ?? 0, owned, built: {}, paid: [], flags, litterVersion: 3, levels, loadout: { ...levels }, economyVersion: 3, clueUsed: false, crafts: progress.crafts ?? [], craftKind: null, craftStep: 0, paperPractice: false };
+  return { phase: 'case', area: fairOrder[0], picked: [], sorted: 0, route: null, step: 0,
+    coins: progress.coins ?? 0, owned, built: {}, paid: [], flags, litterVersion: 4, levels, loadout: { ...levels }, economyVersion: 3, clueUsed: false, crafts: progress.crafts ?? [], craftKind: null, craftStep: 0, paperPractice: false, records: progress.records ?? {} };
 };
 
 const validKits = kits => kits && Object.entries(kits).every(([key, option]) => routes[key]?.upgrades[option]);
@@ -123,6 +129,11 @@ export function readMission(storage) {
       saved.levels = getLevels(saved.levels ?? Object.fromEntries(Object.keys({ ...saved.owned, ...saved.built }).map(kind => [kind, 1])));
       saved.loadout = getLevels(saved.loadout);
       saved.economyVersion = 3;
+      saved.records = Object.fromEntries(['boat','plane'].flatMap(kind => {
+        const entry = saved.records?.[kind];
+        return entry && Number.isFinite(entry.time) && entry.time > 0 && Number.isSafeInteger(entry.score) &&
+          entry.score >= 0 && entry.score <= 8 ? [[kind, entry]] : [];
+      }));
       saved.clueUsed = Boolean(saved.clueUsed);
       saved.paperPractice = saved.paperPractice === true && saved.phase === 'factory' && saved.route === 'paper';
       saved.crafts = Array.isArray(saved.crafts) ? [...new Set(saved.crafts.filter(key => Object.hasOwn(paperCrafts, key)))] : [];
@@ -130,10 +141,13 @@ export function readMission(storage) {
       const foldCount = paperCrafts[saved.craftKind]?.folds.length ?? 0;
       saved.craftStep = Number.isInteger(saved.craftStep) ? Math.max(0, Math.min(foldCount, saved.craftStep)) : 0;
 
-      if (saved.phase === 'case' || saved.phase === 'clean') saved.litterVersion = 3;
+      if (saved.phase === 'case') {
+        saved.litterVersion = 4;
+        saved.area = fairOrder[0];
+      } else if (saved.phase === 'clean' && saved.litterVersion < 3) saved.litterVersion = 3;
     }
     if (saved && scenes.includes(saved.phase) && Number.isInteger(saved.area) && areas[saved.area]
-        && [1, 2, 3].includes(saved.litterVersion)
+        && [1, 2, 3, 4].includes(saved.litterVersion)
         && Array.isArray(saved.picked) && saved.picked.every(index => Number.isInteger(index) && missionArea(saved).pieces[index])
         && Number.isInteger(saved.sorted) && saved.sorted >= 0 && saved.sorted <= missionLoad(saved).length
         && Number.isSafeInteger(saved.coins) && saved.coins >= 0
@@ -154,9 +168,10 @@ export function nextWorkshopStop(state) {
   if (state.phase !== 'build') return false;
   if (state.route && state.paid.includes(state.route)) state.built[state.route] ??= 0;
   const complete = cargoKeys.every(kind => state.paid.includes(kind));
-  state.phase = complete ? 'festival' : state.litterVersion === 3 ? 'clean' : 'dock';
-  if (!complete && state.litterVersion === 3) {
-    state.area = harborHunts.findIndex(hunt => !state.paid.includes(hunt.route));
+  state.phase = complete ? 'festival' : state.litterVersion >= 3 ? 'clean' : 'dock';
+  if (!complete && state.litterVersion >= 3) {
+    const order = state.litterVersion === 4 ? fairOrder : [0,1,2];
+    state.area = order.find(index => !state.paid.includes(harborHunts[index].route));
     state.picked = [];
     state.sorted = 0;
     state.step = 0;
@@ -164,5 +179,13 @@ export function nextWorkshopStop(state) {
     state.loadout = { ...state.levels };
     state.clueUsed = false;
   }
+  return true;
+}
+
+
+export function recordCourse(state, kind, run) {
+  const previous = state.records[kind];
+  if (previous && (previous.score > run.score || previous.score === run.score && previous.time <= run.time)) return false;
+  state.records[kind] = run;
   return true;
 }

@@ -1,14 +1,15 @@
-import { areas, missionArea, missionLoad, newMission, routes } from './harbor-missions.js';
+import { areas, fairOrder, missionArea, missionLoad, newMission, routes } from './harbor-missions.js';
 import { paperCrafts } from './paper-folds.js';
 
 const patrols = areas.map((area, index) => ({ ...area, index, route: missionArea(newMission(), index).route }));
+const orderedPatrols = fairOrder.map(index => patrols[index]);
 const paperArea = patrols.find(({ route }) => route === 'paper').index;
 const craftStep = routes.paper.steps.findIndex(({ action }) => action === 'craft');
 
 const destinations = {
   'Patrol': [
-    ['Opening chase', { phase: 'case' }],
-    ...patrols.flatMap(({ name, index: area }) => [
+    ['Opening · Save the Craft Fair', { phase: 'case', area: fairOrder[0] }],
+    ...orderedPatrols.flatMap(({ name, index: area }) => [
       [`${name} · Litter hunt`, { phase: 'clean', area }],
       [`${name} · Sorting`, { phase: 'sort', area }],
       [`${name} · Last item to sort`, { phase: 'sort', area, lastItem: true }],
@@ -56,7 +57,7 @@ function createScenario(destination) {
     state.picked = current.pieces.map((_, index) => index);
     state.sorted = phase === 'sort' ? (lastItem ? missionLoad(state).length - 1 : 0) : missionLoad(state).length;
     state.route = current.route;
-    state.paid = patrols.slice(0, area).map(({ route }) => route);
+    state.paid = orderedPatrols.slice(0, fairOrder.indexOf(area)).map(({ route }) => route);
     if (phase === 'build') state.paid.push(state.route);
     if (later) state.paid = patrols.map(({ route }) => route);
     state.built = Object.fromEntries(state.paid.map(route => [route, 0]));
