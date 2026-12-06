@@ -1,3 +1,4 @@
+import { decodeImage as preload } from './scene-images.js';
 import { pondSound } from './pond-sound.js';
 import { aimRig, approachRig, attachRig, binRig, playRig, scrapRig, sortingSpriteFiles } from './sorting-yard-rig.js';
 import { animateCoast } from './sorting-coast.js';
@@ -87,19 +88,11 @@ const coordinates = (x, y, width) => `--x:${x}%;--y:${y}%;--w:${width}%`;
 const focusable = '[data-act]:not([data-act="sound"]), [data-drop]';
 const moveEase = 'cubic-bezier(.45,.08,.24,1)';
 const contactEase = 'cubic-bezier(.25,.68,.35,1)';
-const decoded = new Map();
 let cleanup;
 
-function preload(src) {
-  if (decoded.has(src)) return decoded.get(src);
-  const image = new Image();
-  const ready = new Promise(resolve => {
-    image.onload = async () => { await image.decode().catch(() => {}); resolve(true); };
-    image.onerror = () => resolve(false);
-    image.src = src;
-  });
-  decoded.set(src, ready);
-  return ready;
+export function sortingArtwork(pieces) {
+  const litter = [...new Set(pieces.map(([file]) => file))];
+  return [sortingStation, sortingCloud, sortingBag, sortingBagFront, 'harbor-ui-arrow.png', ...sortingBoats, ...sortingSpriteFiles, ...litter];
 }
 
 export function run(mode = 'play', hosted = {}, campaign) {
@@ -127,7 +120,10 @@ export function run(mode = 'play', hosted = {}, campaign) {
   const voice = () => `<button class="pw-sound pw-button" data-act="sound" aria-label="${music.muted ? 'Unmute' : 'Mute'}" aria-pressed="${music.muted}">${symbol(music.muted ? 'mute' : 'sound')}</button>`;
   const fullscreen = () => `<button class="pw-button pw-fullscreen" data-act="fullscreen" aria-label="${document.fullscreenElement ? 'Exit full screen' : 'Full screen'}">${symbol(document.fullscreenElement ? 'window' : 'fullscreen')}</button>`;
   const stage = () => root.querySelector('.pw-stage');
-  const say = message => { root.querySelector('[role="status"]').textContent = message; };
+  const say = message => {
+    root.querySelector('[role="status"]').textContent = message;
+    campaign?.onGuide?.(message);
+  };
   const call = (beat, ms = 0) => {
     const timer = setTimeout(() => { timers.delete(timer); if (!signal.aborted) beat(); }, reduce.matches && ms ? 12 : ms);
     timers.add(timer);
@@ -172,7 +168,7 @@ export function run(mode = 'play', hosted = {}, campaign) {
       if (previous.dataset.scene === state.scene || (previous.dataset.scene === 'title' && state.scene === 'sort')) preserveMotion(previous, board);
       previous.replaceWith(board);
     } else {
-      root.innerHTML = `<div class="pw-toolbar">${sortingOnly ? '' : `<button class="pw-button pw-menu" data-act="menu" aria-label="Main menu">${symbol('menu')}</button>`}${document.fullscreenEnabled ? fullscreen() : ''}${voice()}</div><p class="${sortingOnly ? 'sort-sr-only' : 'pw-hint'}" role="status" aria-live="polite"></p>`;
+      root.innerHTML = `${campaign ? '' : `<div class="pw-toolbar">${sortingOnly ? '' : `<button class="pw-button pw-menu" data-act="menu" aria-label="Main menu">${symbol('menu')}</button>`}${document.fullscreenEnabled ? fullscreen() : ''}${voice()}</div>`}<p class="${sortingOnly ? 'sort-sr-only' : 'pw-hint'}" role="status" aria-live="polite"></p>`;
       root.prepend(board);
     }
     if (sortingOnly) board.querySelectorAll('[data-drop]').forEach(attachRig);
@@ -260,9 +256,9 @@ export function run(mode = 'play', hosted = {}, campaign) {
         <button class="pw-play pw-button" data-act="play" aria-label="Play Earth Care Rangers">${symbol('play')}<span>Play</span></button>` :
         `${picture(bag, trayX, trayY, trayWidth, 'pw-tray')}${bagStock}${current ? itemButton(current[0], current[1], trayX, sortingOnly ? 82.7 : 85.5, sortingOnly ? 9.3 : 7.6) : ''}
           ${current || sortingOnly ? picture(sortingOnly ? sortingBagFront : bag, trayX, trayY, trayWidth, 'pw-tray-front') : ''}
-          ${finished ? `<button class="pw-button pw-sort-again" data-act="${campaign ? 'continue-harbor' : 'play'}" aria-label="${campaign ? 'Go to the ferry' : 'Sort again'}">${symbol(campaign ? 'play' : 'replay')}</button>` : ''}
+          ${finished ? `<button class="pw-button pw-sort-again" data-act="${campaign ? 'continue-harbor' : 'play'}" aria-label="${campaign ? 'Go to the ferry' : 'Sort again'}">${campaign ? icon('harbor-ui-arrow.png', 'hb-ui-icon') : symbol('replay')}</button>` : ''}
           ${state.scene === 'lift' ? `<div class="pw-crane" aria-hidden="true"><i class="pw-trolley"></i><div class="pw-line">${icon('ranger-hook.png')}</div></div>` : ''}`}</div>`,
-      finished ? 'Thanks for keeping the beach clean!' : sortingOnly ? (state.item ? 'Where does this go?' : 'Sort the beach litter. Drag or tap the paper.') :
+      finished ? 'Thanks for keeping the beach clean!' : sortingOnly ? (state.item ? 'Where does this go?' : 'Drag each piece into a bin, or tap the piece and then tap a bin.') :
       title ? 'Earth Care Rangers' : state.scene === 'lift' ? 'Next stop: the workshop!' :
         state.round === 0 && state.item === 0 ? 'Drag the paper to a bin, or tap the paper and then a bin.' : `Which bin takes ${current[1].toLowerCase()}?`);
   }
@@ -1093,9 +1089,8 @@ export function run(mode = 'play', hosted = {}, campaign) {
     music.dispose();
     foley.pause();
   };
-  const litterSprites = sortingOnly ? [...new Set(yardPieces().map(([file]) => file))] : [];
-  const artwork = sortingOnly ? [sortingStation, sortingCloud, sortingBag, sortingBagFront, ...sortingBoats, ...sortingSpriteFiles, ...litterSprites] : art;
-  Promise.all(artwork.map(file => preload(url(file)))).then(async ([hasStation]) => {
+  const artwork = sortingOnly ? sortingArtwork(yardPieces()) : art;
+  const ready = Promise.all(artwork.map(file => preload(url(file)))).then(async ([hasStation]) => {
     if (sortingOnly) {
       if (hasStation) yardBackground = sortingStation;
       else await preload(url(yardArt));
@@ -1108,6 +1103,7 @@ export function run(mode = 'play', hosted = {}, campaign) {
   });
   return {
     stop: cleanup,
+    ready,
     setMuted(muted) {
       if (music.muted !== muted) music.toggle();
       updateToolbar();

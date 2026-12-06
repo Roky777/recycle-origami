@@ -1,32 +1,34 @@
 import { courses, newRun, stepCourse } from './harbor-course.js';
-import { asset, picture } from './harbor-view.js';
-import { paperCrafts, paperFigure } from './paper-folds.js';
+import { asset, picture, uiIcon } from './harbor-view.js';
 
 const control = (key, label, symbol) =>
-  `<button type="button" data-cg="${key}" aria-label="${label}">${symbol}</button>`;
+  `<button type="button" data-cg="${key}" aria-label="${label}">${uiIcon(symbol)}</button>`;
 
 export function courseBoard(kind, record) {
   const boat = kind === 'boat';
+  const boatArt = picture('harbor-course-boat-top.png');
   const objects = courses[kind].gates.map(([, , type]) =>
     `<div class="hc-obstacle hc-obstacle-${type}">${type === 'rock' ? picture('rock.png') :
       type === 'current' ? '<i></i><i></i><i></i>' : type === 'thermal' ? '<i></i><i></i><i></i>' :
       type === 'landing' ? '<i></i><i></i>' : ''}</div>`).join('');
-  const startVerb = boat ? 'Start the race' : 'Launch the plane';
+  const frontRims = courses[kind].gates.map(([, , type], index) => type === 'hoop'
+    ? `<div class="hc-obstacle hc-obstacle-hoop hc-hoop-front" data-hoop-front="${index}" aria-hidden="true"></div>` : '').join('');
+  const startVerb = boat ? 'Race' : 'Fly';
   const band = boat ? `<div class="hc-channel"><i></i><i></i></div>` : '<div class="hc-drift-cloud"></div>';
   return `<div class="hc-course-field hc-course-${kind}">
-    ${band}${objects}
+    ${band}${objects}${frontRims}
     <div class="hc-course-finish"></div>
-    ${boat ? `<div class="hc-craft-rival">${paperFigure({...paperCrafts.boat,hue:193})}</div>` : ''}
-    <div class="hc-craft-driver">${paperFigure(paperCrafts[kind])}</div>
+    ${boat ? `<div class="hc-craft-rival">${boatArt}</div>` : ''}
+    <div class="hc-craft-driver">${boat ? boatArt : picture('harbor-welcome-plane.png')}</div>
     <div class="hc-course-callout" aria-hidden="true"></div>
   </div>
   <div class="hc-course-progress" aria-hidden="true"><i></i></div>
-  ${record ? `<div class="hc-course-record">Best ${boat ? (record.score === 2 ? '1st' : '2nd') : record.score + '/8'} · ${record.time.toFixed(1)}s</div>` : ''}
+  ${record ? `<div class="hc-course-record">★ ${boat ? (record.score === 2 ? '1st' : '2nd') : record.score + '/8'} · ${record.time.toFixed(1)}s</div>` : ''}
   <div class="cg-controller" hidden>
-    ${control('minus', boat ? 'Steer left' : 'Climb', boat ? '←' : '↑')}
-    ${control('plus', boat ? 'Steer right' : 'Descend', boat ? '→' : '↓')}
+    ${control('minus', boat ? 'Steer left' : 'Climb', boat ? 'back' : 'up')}
+    ${control('plus', boat ? 'Steer right' : 'Descend', boat ? 'arrow' : 'down')}
   </div>
-  <button type="button" data-cg="start">${startVerb}</button>`;
+  <button type="button" data-cg="start" class="hb-action-art" aria-label="${startVerb}">${uiIcon('play')}</button>`;
 }
 
 export function mountCourse(node, cue, finish) {
@@ -36,7 +38,8 @@ export function mountCourse(node, cue, finish) {
   const terrain = node.querySelector('.hc-course-field');
   const player = node.querySelector('.hc-craft-driver');
   const rival = node.querySelector('.hc-craft-rival');
-  const objects = [...node.querySelectorAll('.hc-obstacle')];
+  const objects = [...node.querySelectorAll('.hc-obstacle:not(.hc-hoop-front)')];
+  const rims = new Map([...node.querySelectorAll('[data-hoop-front]')].map(rim => [Number(rim.dataset.hoopFront), rim]));
   const goal = node.querySelector('.hc-course-finish');
   const bar = node.querySelector('.hc-course-progress i');
   const callout = node.querySelector('.hc-course-callout');
@@ -53,8 +56,8 @@ export function mountCourse(node, cue, finish) {
   let displayed = '';
 
   function position(element, axis, ahead) {
-    if (boat) element.style.transform = `translate(${axis}cqw,calc((74 - ${ahead * .139}) * 1cqh))`;
-    else element.style.transform = `translate(calc((25 + ${ahead * .164}) * 1cqw),${axis}cqh)`;
+    if (boat) element.style.transform = `translate(${axis}cqw,${74 - ahead * .139}cqh)`;
+    else element.style.transform = `translate(${25 + ahead * .164}cqw,${axis}cqh)`;
   }
   function display() {
     if (!reduced) terrain.style.setProperty('--course-scroll', `${(run.at * .61) % 100}cqh`);
@@ -62,13 +65,18 @@ export function mountCourse(node, cue, finish) {
     player.classList.toggle('hc-thrust', Boolean(run.burst));
     player.classList.toggle('hc-scrape', Boolean(run.slow));
     position(player,run.axis,0);
-    if (boat) position(rival, 58 + Math.sin(run.rival*.014)*18, run.rival - run.at);
+    if (boat) position(rival, 63 + Math.sin(run.rival*.014)*12, run.rival - run.at);
     objects.forEach((element,i) => {
       const [at, axis] = course.gates[i];
       const ahead = at-run.at;
       const visible = ahead < 620 && ahead > -210;
       element.hidden = !visible;
       if (visible) position(element,axis,ahead);
+      const rim = rims.get(i);
+      if (rim) {
+        rim.hidden = !visible;
+        if (visible) position(rim,axis,ahead);
+      }
     });
     const remaining = course.length-run.at;
     goal.hidden = remaining > 540;
@@ -79,7 +87,7 @@ export function mountCourse(node, cue, finish) {
     if (run.time > feedbackUntil) callout.classList.remove('hc-callout-shown');
   }
   function feedback(event) {
-    const labels = { boost:'Current boost!', bump:'A bump!', lift:'Rising air!', hoop:'Through!', landing:'Soft landing!', miss:'Keep going!' };
+    const labels = { boost:'↑↑', bump:'!', lift:'↑', hoop:'✓', landing:'★', miss:'↗' };
     if (event !== 'miss') cue(event === 'bump' ? 'retry' : event === 'boost' ? 'splash' : 'pinwheel');
     callout.textContent = labels[event];
     callout.classList.add('hc-callout-shown');
@@ -89,7 +97,16 @@ export function mountCourse(node, cue, finish) {
     if (!node.isConnected || !running) return;
     const dt = previous ? Math.min(.045,(now-previous)/1000) : 0;
     previous = now;
-    stepCourse(run,dt,target).forEach(feedback);
+    const gate = run.gate;
+    const events = stepCourse(run,dt,target);
+    if (!boat && run.gate > gate && events.includes('hoop')) {
+      for (let index = gate; index < run.gate; index++) {
+        if (!rims.has(index)) continue;
+        objects[index].classList.add('hc-ring-passed');
+        rims.get(index).classList.add('hc-ring-passed');
+      }
+    }
+    events.forEach(feedback);
     display();
     if (run.finished) {
       running = false;

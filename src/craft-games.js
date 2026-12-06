@@ -1,18 +1,19 @@
+import { overheadCan, positionWater, waterNozzle } from './workshop-water.js';
 import { paperCrafts, paperFigure } from './paper-folds.js';
 import { courseBoard, mountCourse } from './harbor-course-view.js';
-import { at, harborBackdrop, mark, picture } from './harbor-view.js';
+import { at, harborBackdrop, picture, uiIcon } from './harbor-view.js';
 
 const nurseryArt = 'harbor-seed-tray.png';
 const planterArt = 'harbor-planter.png';
 const games = {
   boat: { title: 'Cove Cup', rule: 'Drag left or right. Ride the bright currents and steer around rocks.', done: 'Race complete!', art: 'harbor-shore.webp' },
   plane: { title: 'Cliffside Glide', rule: 'Drag up or down. Fly through hoops and line up with the landing flags.', done: 'Flight complete!', art: 'harbor-shore.webp' },
-  cup: { title: 'Catch the Seeds', rule: 'Slide your cup under the falling seeds. Catch three.', done: 'Seed catch complete!', art: 'harbor-overhead-planting.webp' },
+  cup: { title: 'Seed Catch', rule: 'Slide your cup under the falling seeds. Catch three.', done: 'Seed catch complete!', art: 'harbor-overhead-planting.webp' },
   tulip: { title: 'Flower Cards', rule: 'Pick the paper flower that matches each card.', done: 'Three flower cards ready!', art: 'harbor-overhead-planting.webp' },
   dog: { title: 'Puppy Puppet', rule: 'Tap the pencil marks to draw a face on your puppet.', done: 'Your puppy is ready for a show!', art: 'harbor-overhead-planting.webp' },
   bookmark: { title: 'Mark the Page', rule: 'Put your paper bookmark on the corner with a leaf.', done: 'Three pages marked!', art: 'harbor-overhead-planting.webp' },
   food: { title: 'Seed Nursery', rule: 'Tap the soil to plant. Drag the can over the seeds to water them.', done: 'A few days later, the seedlings sprout!', art: 'harbor-overhead-planting.webp' },
-  reuse: { title: 'Find the Light', rule: 'The shade moves. Help the reused planter find the sun.', done: 'Your planter has a sunny home!', art: 'harbor-garden.webp' },
+  reuse: { title: 'Sun Hunt', rule: 'The shade moves. Help the reused planter find the sun.', done: 'Your planter has a sunny home!', art: 'harbor-garden.webp' },
 };
 
 const lanes = [25, 70, 41, 76, 53];
@@ -33,16 +34,16 @@ function cupBoard() {
     <div class="cg-player">${craftPiece('cup')}</div>
   </div>
   <div class="cg-controller" hidden>
-    ${gameButton('minus','‹','aria-label="Move cup left"')}
-    ${gameButton('plus','›','aria-label="Move cup right"')}
+    ${gameButton('minus',uiIcon('back'),'aria-label="Move cup left"')}
+    ${gameButton('plus',uiIcon('arrow'),'aria-label="Move cup right"')}
   </div>
-  ${gameButton('start','Start catching')}`;
+  ${gameButton('start',uiIcon('play'),'class="hb-action-art" aria-label="Play"')}`;
 }
 
 function activityBoard(kind) {
   if (kind === 'food') return `<div class="cg-nursery">${picture(nurseryArt)}<div>
     ${Array.from({length:6}, (_, index) => gameButton(`water-${index}`, '', `aria-label="Plant seed in cell ${index+1}"`)).join('')}
-    </div></div><div class="cg-watering-tool" aria-hidden="true">${picture('ranger-copper-can.webp')}</div>`;
+    </div></div><div class="cg-watering-tool" aria-hidden="true">${picture(overheadCan)}${waterNozzle}</div><i class="cg-water-flow" aria-hidden="true"></i>`;
   if (kind === 'dog') return `<div class="cg-dog-face">${paperFigure(paperCrafts.dog)}
     <div>${['Left eye','Right eye','Nose'].map((label,i) => gameButton(`draw-${i}`, '', `aria-label="${label}"`)).join('')}</div></div>`;
   if (kind === 'tulip') return `<div class="cg-flower-card" aria-hidden="true">${craftPiece(kind)}</div><div class="cg-color-row">
@@ -51,23 +52,23 @@ function activityBoard(kind) {
     ${[0,1,2,3].map((i) => gameButton(`page-${i}`, `<span aria-hidden="true">❧</span>${craftPiece(kind)}`, `aria-label="${['Top left','Top right','Bottom left','Bottom right'][i]} page corner"`)).join('')}
     </div>`;
   return `<div class="cg-plant-pads">${['Shade','Sunlight','Shade'].map((label,i) =>
-    gameButton(`plant-${i}`, `<b>${label}</b>${i === 1 ? '<span aria-hidden="true">☀</span>' : ''}`)).join('')}
+    gameButton(`plant-${i}`, `<span aria-hidden="true">${i === 1 ? '☀' : '◒'}</span>`, `aria-label="${label}"`)).join('')}
     <div class="cg-carry-planter">${picture(planterArt)}</div></div>`;
 }
 
-export function projectGameScene(kind, canExit = false, record) {
+export function projectGameScene(kind, { returnLabel = 'Back to the fair', canExit = false, record } = {}) {
   const game = games[kind];
   return [`${harborBackdrop(game.art)}<div class="cg-game" data-project-game="${kind}">
     <div class="cg-title"><b>${game.title}</b><output></output></div>
     ${kind === 'boat' || kind === 'plane' ? courseBoard(kind, record) : kind === 'cup' ? cupBoard() : activityBoard(kind)}
-    <div class="hf-caption cg-message" role="status">${game.rule}</div>
-    <button type="button" class="hb-place hb-key hb-forward cg-next" style="${at(91,84,7)}" data-hb="project-continue"
-      aria-label="Continue after playing" ${canExit ? '' : 'hidden'}>${mark('arrow')}</button>
-    <button type="button" class="cg-retry" data-hb="project-replay" hidden>Play again</button>
+    <div class="sort-sr-only cg-message" role="status">${game.rule}</div>
+    <button type="button" class="hb-key hb-forward cg-next" data-hb="project-continue"
+      aria-label="${returnLabel}" ${canExit ? '' : 'hidden'}>${uiIcon('arrow')}</button>
+    <button type="button" class="cg-retry" data-hb="project-replay" aria-label="Play again" hidden>${uiIcon('crank')}</button>
   </div>`, game.rule];
 }
 
-export function mountProjectGame(node, cue, recordRun) {
+export function mountProjectGame(node, cue, recordRun, announce = () => {}) {
   const kind = node.dataset.projectGame;
   const result = node.querySelector('output');
   const message = node.querySelector('.cg-message');
@@ -77,6 +78,8 @@ export function mountProjectGame(node, cue, recordRun) {
     finished = true;
     const personalBest = run && recordRun(run);
     message.textContent = personalBest ? `${detail} New best!` : detail;
+    announce(message.textContent);
+    node.classList.add('cg-complete');
     node.querySelector('.cg-next').hidden = false;
     node.querySelector('.cg-retry').hidden = false;
     cue('workshop-output');
@@ -99,7 +102,7 @@ export function mountProjectGame(node, cue, recordRun) {
     choices.forEach((button,i) => {
       const sunny = i === sunnySpots[round];
       button.classList.toggle('cg-sunny', sunny);
-      button.innerHTML = sunny ? '<b>Sunlight</b><span aria-hidden="true">☀</span>' : '<b>Shade</b>';
+      button.innerHTML = `<span aria-hidden="true">${sunny ? '☀' : '◒'}</span>`;
       button.setAttribute('aria-label', sunny ? 'Place in sunlight' : 'Place in shade');
     });
   }
@@ -145,6 +148,7 @@ export function mountProjectGame(node, cue, recordRun) {
         const nursery = node.querySelector('.cg-nursery');
         nursery.classList.add('cg-sprouted');
         node.querySelector('.cg-watering-tool').hidden = true;
+        node.classList.remove('cg-pouring');
         nursery.querySelector('img').src = new URL('../assets/harbor-sprout-tray.png', import.meta.url).href;
       }
       return finish();
@@ -153,7 +157,8 @@ export function mountProjectGame(node, cue, recordRun) {
     if (kind === 'bookmark') showPage();
     if (kind === 'reuse') {
       shiftingLight = true;
-      message.textContent = round === 1 ? 'Later that morning, the sunlight moves.' : 'One last sunny spot for the afternoon.';
+      message.textContent = round === 1 ? 'The sunlight moved. Find it again.' : 'Find one last sunny spot.';
+      announce(message.textContent);
       setTimeout(() => {
         if (!node.isConnected) return;
         showSun();
@@ -162,17 +167,23 @@ export function mountProjectGame(node, cue, recordRun) {
     }
   }
   choices.forEach((button,index) => button.addEventListener('click', () => choose(button,index)));
-  if (kind === 'food') carryTool(node.querySelector('.cg-watering-tool'), (x,y) => {
-    const index = choices.indexOf(document.elementFromPoint(x,y)?.closest('[data-cg]'));
-    if (index >= 0 && choices[index].classList.contains('cg-seeded')) choose(choices[index],index);
-  });
+  if (kind === 'food') {
+    const can = node.querySelector('.cg-watering-tool');
+    carryTool(can, () => {
+      const { clientX, clientY } = positionWater(node, can);
+      const index = choices.indexOf(document.elementFromPoint(clientX,clientY)?.closest('[data-cg]'));
+      const overSoil = index >= 0 && choices[index].classList.contains('cg-seeded');
+      node.classList.toggle('cg-pouring', overSoil);
+      if (overSoil) choose(choices[index],index);
+    }, null, () => node.classList.remove('cg-pouring'));
+  }
   if (kind === 'reuse') carryTool(node.querySelector('.cg-carry-planter'), null, (x,y) => {
     const index = choices.indexOf(document.elementFromPoint(x,y)?.closest('[data-cg]'));
     if (index >= 0) choose(choices[index],index);
   });
 }
 
-function carryTool(tool, sweep, drop) {
+function carryTool(tool, sweep, drop, settle) {
   let pointer;
   let origin;
   tool.addEventListener('pointerdown', event => {
@@ -192,6 +203,7 @@ function carryTool(tool, sweep, drop) {
     pointer = undefined;
     tool.style.removeProperty('translate');
     tool.classList.remove('cg-tool-held');
+    settle?.();
     if (event.type === 'pointerup') drop?.(event.clientX,event.clientY);
   }
   tool.addEventListener('pointerup', end);
@@ -259,7 +271,7 @@ function runCup(node, result, cue, finish) {
         target.animate([{scale:'1.2'},{scale:'0'}], {duration:180});
       }
       stage++;
-      result.textContent = `${hits} / 3 seeds`;
+      result.textContent = `${hits} / 3`;
       if (hits >= 3 || stage >= 9) {
         running = false;
         controller.hidden = true;

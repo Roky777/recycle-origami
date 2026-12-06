@@ -9,13 +9,31 @@
   <link rel="stylesheet" href="./pond-workshop.css">
   <link rel="stylesheet" href="./sorting-yard.css">
   <link rel="stylesheet" href="./harbor.css">
+  <link rel="stylesheet" href="./harbor-welcome.css">
   <link rel="stylesheet" href="./harbor-factory.css">
   <link rel="stylesheet" href="./craft-games.css">
 </head>
 <body>
   <div id="rangers" data-harbor-slot data-sorting-yard aria-label="Earth Care Rangers">
-    <div class="pw-loading" role="status">Getting the workshop ready…</div>
+    <section class="hb-welcome" aria-label="Earth Care Rangers">
+      <img class="hw-backdrop" src="./assets/harbor-welcome-fair-painted.png" alt="" fetchpriority="high">
+      <div class="hw-center">
+        <div class="hw-title">
+          <h1>Earth Care Rangers</h1>
+          <img class="hw-painted-title" src="./assets/harbor-welcome-painted-title.png" alt="">
+        </div>
+        <div class="hw-launch">
+          <div class="hw-loading" role="status"><span>Loading</span><progress aria-label="Loading game" value="0" max="1"></progress></div>
+          <button class="hw-play" type="button" data-hb="start-game" aria-label="Play" hidden>
+            <img src="./assets/harbor-welcome-painted-play.png" alt="">
+          </button>
+          <button class="hw-retry" type="button" data-welcome-retry aria-label="Retry" hidden>
+            <img src="./assets/harbor-welcome-painted-retry.png" alt="">
+          </button>
+        </div>
+      </div>
+    </section>
   </div>
-  <script type="module" src="./src/harbor-game.js"></script>
+  <script type="module" src="./src/workshop-entry.js"></script>
 </body>
 </html>

@@ -1,3 +1,5 @@
+import { positionWater } from './workshop-water.js';
+
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const centered = ({ x, y }, rx = 17, ry = 23) => Math.hypot((x - 50) / rx, (y - 51) / ry) <= 1;
 const pointDistance = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * .62);
@@ -6,13 +8,15 @@ export function bindWorkshop(surface, { level, complete, cue, wrong }) {
   const mode = surface.dataset.gesture;
   if (!mode) return;
   const tool = surface.querySelector('.hf-tool');
-  const cells = [...surface.querySelectorAll('.hf-zone')].map(node => ({
-    node, x: Number(node.dataset.x), y: Number(node.dataset.y), progress: 0,
+  const pulpTiles = surface.querySelectorAll('#hf-pulp-coverage ellipse');
+  const cells = [...surface.querySelectorAll('.hf-zone')].map((node, index) => ({
+    node, x: Number(node.dataset.x), y: Number(node.dataset.y), progress: 0, tile: pulpTiles[index],
   }));
   const gauge = surface.querySelector('.hf-gesture-meter i');
   let pointer;
   let grip;
   let previous;
+  let start;
   let angle;
   let sweep = 0;
   let duration = 0;
@@ -25,7 +29,6 @@ export function bindWorkshop(surface, { level, complete, cue, wrong }) {
   let lastTurn = 50;
   let siftDirection = 0;
   let swings = 0;
-  let fold;
   const reachMultiplier = 1 + level * .14;
 
   function location(event) {
@@ -41,6 +44,7 @@ export function bindWorkshop(surface, { level, complete, cue, wrong }) {
 
   function update(value) {
     const progress = clamp(value, 0, 1);
+    surface.style.setProperty('--process', progress);
     if (gauge) gauge.style.width = `${progress * 100}%`;
     if (progress < 1 || finished) return;
     finished = true;
@@ -51,6 +55,7 @@ export function bindWorkshop(surface, { level, complete, cue, wrong }) {
   function dab(cell, amount) {
     cell.progress = Math.min(1, cell.progress + amount);
     cell.node.style.setProperty('--worked', cell.progress);
+    cell.tile?.setAttribute('opacity', cell.progress);
     cell.node.classList.toggle('hf-done', cell.progress >= .98);
   }
 
@@ -76,7 +81,7 @@ export function bindWorkshop(surface, { level, complete, cue, wrong }) {
       const next = radius > .34 && radius < 1.27 ? Math.atan2((point.y - 51) / 22, (point.x - 50) / 15) : undefined;
       if (angle !== undefined && next !== undefined) {
         sweep += Math.min(.52, Math.abs(Math.atan2(Math.sin(next - angle), Math.cos(next - angle))));
-        surface.style.setProperty('--swirl-angle', `${sweep * 57}deg`);
+
       }
       angle = next;
       update(sweep / (Math.PI * (2.0 - level * .13)));
@@ -86,12 +91,13 @@ export function bindWorkshop(surface, { level, complete, cue, wrong }) {
       surface.style.setProperty('--rolled', `${p * 100}%`);
       update(p);
     } else if (mode === 'sift' && Math.abs(point.y - 51) < 23) {
-      const x = clamp(point.x, 32, 68);
+      const x = clamp(point.x, 36, 64);
       const delta = x - lastTurn;
       if (Math.abs(delta) > 8) {
         const direction = Math.sign(delta);
         if (direction !== siftDirection) {
           swings++;
+          surface.style.setProperty('--sift-shake', `${direction * 3}deg`);
           const grains = surface.querySelector('.hf-sift-grains');
           grains.classList.remove('hf-grains-fall');
           void grains.offsetWidth;
@@ -123,9 +129,8 @@ export function bindWorkshop(surface, { level, complete, cue, wrong }) {
     grip = hit;
     grip.classList.add('hf-current-grip');
     pointer = event.pointerId;
-    previous = point;
+    previous = start = point;
     angle = undefined;
-    if (mode === 'fold') fold = cells.find(cell => cell.node === hit);
     surface.setPointerCapture?.(event.pointerId);
     surface.classList.add('hf-working');
     event.preventDefault();
@@ -139,22 +144,22 @@ export function bindWorkshop(surface, { level, complete, cue, wrong }) {
     if (mode === 'transfer' || mode === 'pour') {
       place(grip, point);
       if (mode === 'pour') {
-        const inBounds = centered(point, 19, 23);
-        grip.classList.toggle('hf-pouring', inBounds);
+        grip.classList.add('hf-pouring');
+        const landing = positionWater(surface, grip);
+        const planting = surface.dataset.workshopAction === 'water-plant';
+        const inBounds = planting ? centered(landing, 10.3, 17) : centered(landing, 17, 22);
         surface.classList.toggle('hf-is-pouring', inBounds);
         if (inBounds && !atTarget) { pourAt = 0; pourFrame = requestAnimationFrame(pour); cue('pour'); }
         if (!inBounds) cancelAnimationFrame(pourFrame);
         atTarget = inBounds;
       }
-    } else if (mode === 'fold') {
-      if (fold && fold.progress < 1) {
-        const progress = clamp(pointDistance(fold, point) / 10, 0, 1);
-        fold.node.style.setProperty('--fold-preview', progress);
-        fold.node.style.setProperty('--fold-x', `${(50 - fold.x) * progress * .58}cqw`);
-        fold.node.style.setProperty('--fold-y', `${(51 - fold.y) * progress * .58}cqh`);
-      }
+    } else if (mode === 'lift') {
+      update((start.y - point.y) / 21);
+    } else if (mode === 'pick-twig') {
+      place(grip, point);
+      if (point.x >= 74 && point.y >= 40 && point.y <= 70) update(1);
     } else {
-      if (tool) place(tool, { x: clamp(point.x, 24, 79), y: mode === 'roll' || mode === 'sift' ? 51 : clamp(point.y, 26, 76) });
+      if (tool) place(tool, { x: mode === 'sift' ? clamp(point.x, 36, 64) : clamp(point.x, 24, 79), y: mode === 'sift' ? 39 : mode === 'roll' ? 51 : clamp(point.y, 26, 76) });
       stroke(point, distance);
     }
   });
@@ -177,11 +182,8 @@ export function bindWorkshop(surface, { level, complete, cue, wrong }) {
         update(1);
       }
     }
-    if (!finished && event.type === 'pointerup' && mode === 'fold' && fold && centered(location(event), 9, 12)) {
-      dab(fold, 1);
-      update(cells.filter(cell => cell.progress === 1).length / cells.length);
-      playStroke();
-    }
+    if (!finished && mode === 'lift') update(0);
+    if (!finished && mode === 'pick-twig') place(grip, { x: 53, y: 40 });
     if (mode === 'transfer' || mode === 'pour' || mode === 'sift') {
       const node = mode === 'sift' ? tool : grip;
       if (event.type !== 'pointerup') node.classList.add('hf-reset-position');
@@ -191,12 +193,12 @@ export function bindWorkshop(surface, { level, complete, cue, wrong }) {
         void node.offsetWidth;
         node.classList.remove('hf-reset-position');
       }
-      if (mode === 'sift') surface.style.setProperty('--sift-offset', '0cqw');
+      if (mode === 'sift' && !finished) {
+        surface.style.setProperty('--sift-offset', '0cqw');
+        surface.style.removeProperty('--sift-shake');
+      }
     }
-    if (fold && fold.progress < 1) {
-      for (const property of ['--fold-preview', '--fold-x', '--fold-y']) fold.node.style.removeProperty(property);
-    }
-    fold = undefined;
+
   }
 
   surface.addEventListener('pointerup', release);

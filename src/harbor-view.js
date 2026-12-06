@@ -1,4 +1,4 @@
-import { areas, cargoKeys, litterPiece, missionArea, routes } from './harbor-missions.js';
+import { areas, cargoKeys, litterPiece, missionArea, nextFairOrder, routes } from './harbor-missions.js';
 import { paperCrafts, paperFigure } from './paper-folds.js';
 import { binRig, scrapRig } from './sorting-yard-rig.js';
 
@@ -6,24 +6,13 @@ export const asset = file => new URL(`../assets/${file}`, import.meta.url).href;
 export const picture = (file, classes = '') => `<img class="${classes}" src="${asset(file)}" alt="" draggable="false">`;
 export const at = (x, y, size) => `--x:${x}%;--y:${y}%;--size:${size}%`;
 
-const paths = {
-  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
-  down: '<path d="M12 4v15m-6-6 6 6 6-6"/>',
-  bell: '<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7m4 10a2 2 0 0 0 4 0"/>',
-  speaker: '<path d="M4 9h4l5-4v14l-5-4H4zm12-1a6 6 0 0 1 0 8m2-11a10 10 0 0 1 0 14"/>',
-  mute: '<path d="M4 9h4l5-4v14l-5-4H4zm12 0 5 6m0-6-5 6"/>',
-  full: '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',
-  crank: '<path d="M19 8a8 8 0 1 0 0 8m1-13v6h-6"/>',
-  screen: '<path d="M4 9h16l-3 6H7L4 9zm3 9h.1m5 2h.1m5-2h.1M8 12h8"/>',
-  press: '<path d="M5 5h14M12 5v7m-4-4 4 4 4-4M6 15h12v4H6z"/>',
-  dry: '<path d="M3 8h10q4 0 4-3m-9 7h11q3 0 2-3M3 16h12q4 0 3 3"/>',
-  fold: '<path d="m5 5 14 3-3 12-11-3zM5 5l7 10 7-7m-7 7 4 5"/>',
-  time: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
-  wash: '<path d="M12 3C9 8 6 11 6 15a6 6 0 0 0 12 0c0-4-3-7-6-12zm-3 12q0 2 2 3"/>',
-  sail: '<path d="m4 16 3 4h11l3-4H4zm8-3V3l6 10h-6z"/>',
-  check: '<path d="m5 12 4 4L19 6"/>',
+const iconArt = {
+  play:'harbor-welcome-painted-play.png', crank:'harbor-welcome-painted-retry.png',
+  arrow:'harbor-ui-arrow.png', back:'harbor-ui-arrow.png', up:'harbor-ui-arrow.png', down:'harbor-ui-arrow.png',
+  check:'harbor-ui-check.png', search:'harbor-ui-search.png', dry:'harbor-ui-dry.png', time:'harbor-ui-time.png', wash:'harbor-ui-wash.png',
+  paper:'harbor-ui-paper.png', device:'harbor-ui-device.png', lock:'harbor-ui-lock.png', hand:'harbor-ui-hand.png',
 };
-export const mark = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
+export const uiIcon = name => picture(iconArt[name], `hb-ui-icon hb-ui-${name}`);
 
 function prop(file, x, y, size, classes = '') {
   return `<div class="hb-place hb-prop ${classes}" style="${at(x, y, size)}">${picture(file)}</div>`;
@@ -46,38 +35,36 @@ export const harborBackdrop = (file, camera = '') => {
     `<div class="hb-air hb-air-${water}" aria-hidden="true">${outdoor ? picture('beach-coastal-cloud.png') : ''}<i></i><i></i><i></i></div>`;
 };
 const backdrop = harborBackdrop;
-const forward = label => control('forward', label, mark('arrow'), 91, 85, 7, 'hb-key hb-forward hb-hint');
+const forward = label => control('forward', label, uiIcon('arrow'), 91, 85, 7, 'hb-key hb-forward hb-hint');
 const ferry = (route, loaded = false) => `<div class="hb-ferry${loaded ? ' hb-loaded' : ''}">${picture('harbor-ferry.png')}
   <i class="hb-cargo-anchor"></i>${loaded ? `<div class="hb-deck-bin">${binRig(route, asset)}</div>` : ''}</div>`;
 
-const gardenPositions = { paper: [75, 60, 8], food: [56, 75, 8], reuse: [28, 72, 13] };
-function builds(state, interactive = false) {
-  const garden = { ...state.owned, ...state.built };
-  return Object.entries(garden).filter(([key]) => key !== 'paper' || !state.crafts.length).map(([key, option]) => {
-    const kit = routes[key].upgrades[option];
-    const classes = `hb-built ${kit.paint ? 'hb-paint-' + kit.paint : ''}`;
-    const art = key === 'paper' ? picture('harbor-pinwheel-stake.png') + picture('harbor-pinwheel-blade.png', 'hb-pinwheel-blade') : picture(kit.sprite);
-    return (interactive ? control('garden-' + key, `Play with your ${kit.name.toLowerCase()}`, art, ...gardenPositions[key], classes) :
-      prop(kit.sprite, ...gardenPositions[key], classes)) +
-      (kit.paint === 'cluster' ? prop(kit.sprite, 60, 74, 8, 'hb-built hb-flower-sibling') : '');
-  }).join('') + (Object.hasOwn(garden, 'reuse') ? prop('harbor-planter.png', 43.8, 82.8, 7, 'hb-built') : '') +
-    (state.flags ? prop('harbor-festival-flags.png', 60, 37, 24, 'hb-built hb-festival-flags') : '');
-}
-
-export function toolbar(muted) {
+export function toolbar({ masterMuted, voiceMuted, musicLevel, soundPanelOpen }) {
+  const icon = name => picture(`harbor-welcome-${name}.png`, 'hb-sound-icon');
   return `<div class="hb-toolbar">
-    ${document.fullscreenEnabled ? `<button class="hb-key" data-hb="fullscreen" aria-label="Full screen">${mark('full')}</button>` : ''}
-    <button class="hb-key" data-hb="sound" aria-label="${muted ? 'Unmute' : 'Mute'}" aria-pressed="${muted}">${mark(muted ? 'mute' : 'speaker')}</button>
+    <button class="hb-key hb-listen" data-hb="listen" aria-label="Hear what to do" data-guide-muted="${voiceMuted || masterMuted}">${picture('harbor-welcome-painted-listen.png', 'hb-painted-control')}</button>
+    <button class="hb-key" data-hb="sound" aria-label="Sound settings" data-muted="${masterMuted}" aria-expanded="${soundPanelOpen}" aria-controls="hb-sound-panel">${picture('harbor-welcome-painted-speaker.png', 'hb-painted-control')}</button>
+    <section id="hb-sound-panel" class="hb-sound-panel" aria-label="Sound settings" ${soundPanelOpen ? '' : 'hidden'}>
+      <button type="button" data-hb="master-mute" aria-label="Mute all sound" aria-pressed="${masterMuted}">
+        ${icon('speaker')}<span>Sound</span><span class="hb-voice-state">${masterMuted ? 'Off' : 'On'}</span>
+      </button>
+      <label class="hb-volume">${icon('music')}<span>Music</span>
+        <input type="range" min="0" max="100" step="5" value="${musicLevel}" aria-label="Music volume">
+      </label>
+      <button type="button" data-hb="voice-mute" aria-label="Mute guide voice" aria-pressed="${voiceMuted}">
+        ${icon('listen')}<span>Voice</span><span class="hb-voice-state">${voiceMuted ? 'Off' : 'On'}</span>
+      </button>
+    </section>
   </div>`;
 }
 
 export function caseScene() {
   return [`${backdrop('harbor-fair-opening.webp')}
-    <div class="hb-fair-story"><h1>Save the Craft Fair</h1><p>A gust scattered the supplies.<br>Let’s make something from what we find.</p></div>
+    <div class="hb-fair-story"><h1>Craft Fair</h1></div>
     ${prop('harbor-gull.png', 65, 39, 16, 'hb-gull hb-fair-gull')}
     ${prop('beach-kraft-bag.png', 80, 82, 15, 'hb-bag')}
     ${control('case', 'Catch the scrap of paper and start the beach cleanup',
-      picture(litterPiece('sheet')[0]) + '<span>Catch the paper</span>', 54, 70, 16, 'hb-fair-task')}`,
+      picture(litterPiece('sheet')[0]) + uiIcon('hand'), 54, 70, 16, 'hb-fair-task')}`,
   'The wind scattered the craft fair supplies. Catch a piece of paper to start the beach cleanup.'];
 }
 
@@ -90,9 +77,9 @@ export function cleanupScene(state) {
   const finished = coreCount === area.required;
   const bonusTotal = total - area.required;
   const meterLabel = state.litterVersion === 4 ?
-    (finished ? `${count} / ${total} cleaned` : `${coreCount} / ${area.required}`) :
+    (finished ? `${count} / ${total}` : `${coreCount} / ${area.required}`) :
     bonusTotal ? `${coreCount} / ${area.required} · +${bonusCount} / ${bonusTotal}` : `${count} / ${total}`;
-  const goal = {paper:'Find paper to make the first fair toy.',food:'Find scraps for the fair’s seed tray.',reuse:'Find a pot for the fair’s planter.'}[area.route];
+  const goal = {paper:'Find paper for the fair.',food:'Find scraps for the seed tray.',reuse:'Find a pot to plant in.'}[area.route];
   const pieces = area.pieces.map(([key, x, y, size = 5, turn = 0, pose = 'flat'], index) => {
     const [file, label] = litterPiece(key);
     if (state.picked.includes(index)) return '';
@@ -101,13 +88,12 @@ export function cleanupScene(state) {
   const bagStock = state.picked.slice(-3).map(index => scrapRig(litterPiece(area.pieces[index][0])[0], asset)).join('');
   const [bagX, bagY] = area.bag;
   return [`${backdrop(area.art)}
-    ${state.litterVersion === 4 ? `<div class="hb-hunt-goal">${finished ? 'Workshop bag ready' : goal}</div>` : ''}
     <div class="hb-search-meter">
       <div class="hb-search-track" role="progressbar" aria-label="Litter collected" aria-valuetext="${coreCount} of ${area.required} main finds${bonusTotal ? ` and ${bonusCount} of ${bonusTotal} extra finds` : ''}" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${count}" style="--filled:${count / total * 100}%">
         <i></i><span aria-hidden="true">${meterLabel}</span>
       </div>
-      ${count === total ? '' : '<button class="hb-search-clue" type="button" data-hb="clue" aria-label="Show a hint for one hidden item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><path d="m14 14 5 5"/></svg></button>'}
-      ${state.litterVersion === 3 && !state.clueUsed ? `<span class="hb-unaided" aria-label="Scout challenge: find all main pieces without the magnifier" title="Find all main pieces without the magnifier">${finished ? '✓ Scout challenge' : 'Scout challenge'}</span>` : ''}
+      ${count === total ? '' : `<button class="hb-search-clue" type="button" data-hb="clue" aria-label="Show a hint for one hidden item">${uiIcon('search')}</button>`}
+      ${state.litterVersion === 3 && !state.clueUsed ? `<span class="hb-unaided" aria-label="Scout challenge: find all main pieces without the magnifier" title="Find all main pieces without the magnifier">${uiIcon(finished ? 'check' : 'search')}</span>` : ''}
     </div>
     ${prop('beach-kraft-bag.png', bagX, bagY, 15, 'hb-bag')}
     ${bagStock ? `<div class="hb-place hb-prop hb-bag-stock" style="${at(bagX, bagY - 4, 9.4)}" aria-hidden="true">${bagStock}</div>` : ''}
@@ -115,7 +101,7 @@ export function cleanupScene(state) {
     ${pieces}${state.area === 1 ? control('gull', 'Watch the gull', picture('harbor-gull.png'), 18, 41, 9, 'hb-gull hb-decoy') : ''}
 
     ${finished ? forward('Take this bag to the sorting bins') : ''}`,
-    finished ? `${area.name} is clean. Tap the arrow to move on.${count < total ? ' Or look for the remaining litter to finish cleaning this spot.' : ''}` : `${area.name}. Tap or drag the litter into the paper bag. ${area.required - coreCount} main pieces left.`];
+    finished ? `${area.name} is clean. Tap the arrow to move on.${count < total ? ' Or look for the remaining litter to finish cleaning this spot.' : ''}` : `${goal || area.name} Tap litter to put it in the bag.`];
 }
 
 export function dockScene(state, selected, sailing) {
@@ -136,36 +122,36 @@ export function dockScene(state, selected, sailing) {
       'Choose a sorting bin to send its materials to a workshop.'];
 }
 
-export function gardenScene(state) {
-  let overlay;
-  let message;
-  if (state.phase === 'festival') {
-    overlay = `<div class="hb-fair-open">The Craft Fair is open!</div>
-      ${prop('harbor-festival-flags.png', 51, 45, 43, 'hb-celebrate')}
-      ${prop('harbor-gull.png', 36, 39, 12, 'hb-gull hb-returning-gull')}
-      ${state.crafts.length ? control('craft-book', 'Open the paper craft book', '<span>Paper crafts</span>', 16, 36, 16, 'hb-key hb-forward hb-next-patrol hb-gallery-shortcut') : ''}
-      ${control('gallery-food', 'Play the seed nursery', '<span>Seed nursery</span>', 17, 60, 16, 'hb-key hb-forward hb-next-patrol hb-gallery-shortcut')}
-      ${control('gallery-reuse', 'Play with the reused planter', '<span>Planter game</span>', 83, 60, 16, 'hb-key hb-forward hb-next-patrol hb-gallery-shortcut')}
-      <a class="hb-music-credit" href="https://www.scottbuckley.com.au/library/simplicity/" target="_blank" rel="noopener noreferrer">Music by Scott Buckley · CC BY 4.0</a>
-      ${control('replay', 'Start another cleanup patrol with your upgrades', mark('crank') + '<span>Next patrol</span>', 91, 86, 12, 'hb-key hb-forward hb-next-patrol hb-hint')}`;
-    message = 'The Craft Fair is open. Your recycled paper toys, seed tray, and reused planter helped bring it back. Open your paper craft book to fold or play again. You can start another cleanup patrol.';
-  }
-  return [`${backdrop(areas[0].art)}${builds(state, state.phase === 'festival')}${overlay}`, message];
-}
-
-export function workshopGallery(state) {
-  const paper = paperCrafts[state.craftKind ?? state.crafts.at(-1)];
-  const complete = cargoKeys.every(key => state.paid.includes(key));
+export function fairScene(state) {
+  const next = nextFairOrder(state);
+  const paper = paperCrafts[state.crafts.at(-1)];
   const projects = [
-    ['food','Food scraps','Compost seed tray',picture('harbor-sprout-tray.png')],
-    ['paper','Old paper',paper?.name ?? 'Folded paper craft',paper ? paperFigure(paper) : picture('ranger-paper-offcut.webp')],
-    ['reuse','Old flowerpot','Reused planter',picture('harbor-planter.png')],
+    ['paper', 'Paper crafts', paper ? paperFigure(paper) : paperFigure(paperCrafts.plane), 'craft-book', 'Fold and play'],
+    ['food', 'Seed nursery', picture('harbor-sprout-tray.png'), 'gallery-food', 'Play nursery'],
+    ['reuse', 'Reused planter', picture('harbor-planter.png'), 'gallery-reuse', 'Play planter'],
   ];
-  const cards = projects.map(([key, material, name, art]) => `<article ${state.paid.includes(key) ? '' : 'class="hb-gallery-pending"'}>
-    ${art}<small>${material}</small><strong>${name}</strong>${state.paid.includes(key) ? '<span>✓ Made and played</span>' : '<span>Upcoming project</span>'}
-    </article>`).join('');
-  return [`${backdrop('harbor-overhead-planting.webp')}<section class="hb-gallery">
-    <h2>Craft Fair preparations</h2><div>${cards}</div></section>
-    ${control('next-project', complete ? 'Return to the garden' : 'Start the next cleanup', mark('arrow'), 93, 85, 6.5, 'hb-key hb-forward')}`,
-  complete ? 'All three workshop projects are ready.' : 'Project complete. Follow the trail to your next cleanup.'];
+  const cards = projects.map(([kind, title, art, action, label]) => {
+    const made = state.paid.includes(kind);
+    const ready = made || state.fairProjects.includes(kind) || (kind === 'paper' && state.crafts.length);
+    return `<article class="hb-fair-card ${ready ? 'hb-fair-ready' : ''}">
+      <div class="hb-fair-art">${art}</div><strong>${title}</strong>
+      ${ready ? `<button type="button" data-hb="${action}" aria-label="${label}">${uiIcon('play')}</button>` :
+        `<span aria-label="${next?.route === kind ? 'Up next' : 'Locked'}">${uiIcon(next?.route === kind ? 'arrow' : 'lock')}</span>`}
+    </article>`;
+  }).join('');
+  const complete = !next;
+  const nextLabel = complete ? 'Start a new cleanup' : `Clean up the ${next.name.toLowerCase()}`;
+  const instruction = complete
+    ? 'All three projects are ready. Play one again or start a new cleanup.'
+    : `Next stop · ${next.name}. Collect material for the ${next.route === 'food' ? 'seed nursery' : next.route === 'reuse' ? 'planter' : 'paper workshop'}.`;
+  return [`${backdrop('harbor-fair-opening.webp')}
+    <section class="hb-fair-board" aria-label="Craft Fair">
+      <header><h1>Craft Fair</h1><span aria-label="${state.paid.length} of 3 made this round">${state.paid.length} / 3</span></header>
+      <div class="hb-fair-cards">${cards}</div>
+      <footer>
+      <button class="hb-forward" type="button" aria-label="${nextLabel}" data-hb="${complete ? 'replay' : 'next-project'}">
+        ${picture('beach-kraft-bag.png')}<span>${next?.name === 'Community garden' ? 'Garden' : next?.name === 'Ferry quay' ? 'Quay' : next ? 'Beach' : 'Clean up'}</span>${uiIcon('arrow')}
+      </button></footer>
+    </section>
+    <a class="hb-music-credit" href="https://www.scottbuckley.com.au/library/simplicity/" target="_blank" rel="noopener noreferrer" aria-label="Music by Scott Buckley, CC BY 4.0" title="Music by Scott Buckley · CC BY 4.0">ⓘ</a>`, instruction];
 }

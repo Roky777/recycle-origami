@@ -51,7 +51,7 @@ function createScenario(destination) {
   const later = phase === 'festival' || phase === 'craftbook';
   const crafts = later || play ? Object.keys(paperCrafts) : craftKind === 'boat' ? ['plane'] : [];
   const state = newMission({}, false, { crafts });
-  Object.assign(state, { phase, area, step, craftKind, craftStep });
+  Object.assign(state, { phase, area, step, craftKind, craftStep, craftLesson: craftKind ? 'screen' : null });
   if (!['case', 'clean'].includes(phase)) {
     const current = missionArea(state);
     state.picked = current.pieces.map((_, index) => index);

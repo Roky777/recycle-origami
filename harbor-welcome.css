@@ -1,0 +1,128 @@
+/* Welcome art is visible from the initial HTML, while the playing scene loads. */
+.hb-welcome {
+  position:absolute;inset:0;z-index:7;isolation:isolate;overflow:hidden;
+  color:#fff1ce;background:radial-gradient(ellipse at 50% 22%,#4c918d,#253f42 78%);
+}
+[data-harbor-slot] .hb-welcome [hidden] { display:none; }
+body:has(> [data-harbor-slot]) #rangers { width:min(100vw,177.78dvh);height:min(100dvh,56.25vw); }
+@media (orientation:landscape) {
+  body:has(> [data-harbor-slot]) #rangers { width:100vw;height:100dvh; }
+}
+.hw-backdrop { position:absolute;inset:0;width:100%;height:100%;pointer-events:none;object-fit:fill; }
+.hb-welcome::before {
+  content:'';position:absolute;z-index:1;inset:0;pointer-events:none;
+  background:linear-gradient(0deg,#182f2855,transparent 35%),
+    radial-gradient(ellipse at center,transparent 38%,#283f392f 100%);
+}
+.hw-center {
+  position:absolute;z-index:3;inset:0;
+  display:grid;grid-template-rows:48% 24%;justify-items:center;align-content:center;gap:7%;
+  pointer-events:none;
+}
+.hw-title {
+  position:relative;align-self:end;width:min(50%,96cqh);aspect-ratio:2.7;
+  display:grid;place-items:center;
+}
+.hw-title h1 { margin:0;text-align:center;font-size:min(6.9cqh,4.7cqw);text-shadow:0 .4cqh #233732; }
+.hw-painted-title {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  filter:drop-shadow(0 1.4cqh 1.2cqh #33281d80);opacity:0;
+}
+.hw-illustrated .hw-painted-title { opacity:1;animation:hw-letter-in .28s ease-out both; }
+.hw-illustrated .hw-title h1 {
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+@keyframes hw-letter-in { from { opacity:0;transform:translateY(.75cqh); } }
+.hw-launch { align-self:start;display:grid;justify-items:center;width:min(47%,80cqh); }
+.hw-loading {
+  width:100%;display:grid;gap:1.05cqh;justify-items:center;color:#fff3d0;
+  font-size:clamp(12px,4cqh,34px);font-weight:620;text-shadow:0 .25cqh #422d23;
+}
+.hw-loading progress {
+  appearance:none;display:block;width:100%;height:clamp(11px,3.9cqh,32px);
+  border:2px solid #dfac62;border-radius:2em;background:#173e39;overflow:hidden;
+  box-shadow:0 .6cqh #624029,0 1cqh 1.2cqh #32261980;
+}
+.hw-loading progress::-webkit-progress-bar { background:#173e39; }
+.hw-loading progress::-webkit-progress-value { background:linear-gradient(#ffdc83,#e89e47);border-radius:2em;transition:width .16s ease-out; }
+.hw-loading progress::-moz-progress-bar { background:linear-gradient(#ffdc83,#e89e47);border-radius:2em; }
+#harbor .hw-play { transform-origin:50% 100%;animation:hw-bounce 3.6s .25s both infinite; }
+#harbor .hw-play:active { animation:none;transform:translateY(.55cqh) scale(.96); }
+@keyframes hw-bounce {
+  0%,28%,42%,100% { transform:none; }
+  7% { transform:scale(1.065,.94); }
+  15% { transform:translateY(-2.25cqh) scale(.97,1.04); }
+  34% { transform:translateY(-.63cqh); }
+}
+
+/* Enamel buttons and a consistent press depth for the everyday controls. */
+#harbor :is(.hb-key,.hb-search-clue,.hb-fair-board button,.hc-lesson-panel button:not(.hc-fold-grip),.hc-lesson-start button,.hc-result-actions button,.hc-book button,.hc-book-back,.cg-retry,.pw-sort-again):enabled {
+  box-shadow:inset 0 .28cqh #fff6d18f,0 .48cqh #795339,0 .85cqh 1.4cqh #26353055;
+  transition:filter .15s ease,scale .13s ease,box-shadow .13s ease;
+}
+#harbor :is(.hb-key,.hb-search-clue,.hb-fair-board button,.hc-lesson-panel button:not(.hc-fold-grip),.hc-lesson-start button,.hc-result-actions button,.hc-book button,.hc-book-back,.cg-retry,.pw-sort-again):enabled:active {
+  scale:.95;box-shadow:inset 0 .28cqh #fff6d18f,0 .15cqh #795339,0 .35cqh .65cqh #26353055;
+}
+#harbor .hb-toolbar .hb-key {
+  border-radius:28%;background:linear-gradient(145deg,#fff0bf,#efbb77 58%,#dfa166);
+}
+@media (prefers-reduced-motion:reduce) {
+  #harbor .hw-play,.hw-illustrated .hw-painted-title { animation:none; }
+}
+
+#harbor .hb-welcome [hidden] { display:none; }
+
+.hb-scene-wait {
+  position:absolute;inset:0;z-index:29;display:grid;place-content:center;
+  background:#102f286e;pointer-events:auto;color:#fff3ce;
+}
+.hb-scene-wait [role="status"],#harbor .hb-scene-wait button {
+  display:flex;align-items:center;justify-content:center;gap:.65em;
+  min-width:8em;padding:.6em 1em;border:2px solid #d3a66b;border-radius:1.2em;
+  background:#21524a;color:#fff3ce;font-size:clamp(13px,3.7cqh,31px);
+  box-shadow:0 .55cqh #153a35;
+}
+.hb-scene-wait i {
+  width:.9em;aspect-ratio:1;border:2px solid #8db7a1;border-top-color:#ffdb81;
+  border-radius:50%;animation:hb-loading-spin .8s linear infinite;
+}
+#harbor .hb-scene-wait [hidden] { display:none; }
+#harbor .hw-play.hw-launching { animation:none;transform:scale(.95); }
+@keyframes hb-loading-spin { to { rotate:360deg; } }
+@media (prefers-reduced-motion:reduce) {
+  .hb-scene-wait i { animation:none; }
+}
+
+#harbor :is(.hw-play,.hw-retry),.hw-retry {
+  display:grid;place-items:center;cursor:pointer;pointer-events:auto;
+  width:clamp(50px,20cqh,174px);aspect-ratio:1;
+  padding:0;background:none;border:0;border-radius:22%;
+  box-shadow:none;overflow:visible;
+  filter:drop-shadow(0 .7cqh 1.1cqh #3c271974);
+}
+.hw-play > img,.hw-retry > img { width:100%;height:100%;object-fit:contain;display:block; }
+#harbor :is(.hw-play,.hw-retry)[hidden],.hw-retry[hidden] { display:none; }
+#harbor .hw-play:hover,#harbor .hw-retry:hover { filter:brightness(1.1) drop-shadow(0 .7cqh 1.1cqh #3c271974); }
+#harbor .hb-toolbar .hb-key:is([data-hb="listen"],[data-hb="sound"]):enabled,
+#harbor .hb-toolbar .hb-key:is([data-hb="listen"],[data-hb="sound"]):disabled {
+  position:relative;background:none;border:0;box-shadow:none;
+  width:max(34px,5.65cqw);filter:drop-shadow(0 .45cqh .48cqh #34292082);
+}
+.hb-toolbar .hb-painted-control { display:block;width:100%;height:100%;object-fit:contain; }
+#harbor .hb-toolbar [data-muted="true"]::after {
+  content:'';position:absolute;left:20%;right:20%;top:48%;height:9%;border-radius:1em;
+  background:#a94a35;box-shadow:0 0 0 .1em #fff2c0;rotate:-43deg;
+}
+
+.hw-play::after {
+  content:'';position:absolute;top:11%;right:7%;width:29%;aspect-ratio:1;
+  background:url('./assets/beach-fx-glint.png') center / contain no-repeat;
+  pointer-events:none;opacity:0;animation:hw-button-glint 3.6s .25s infinite;
+}
+@keyframes hw-button-glint {
+  12%,31%,100% { opacity:0;scale:.4; }
+  22% { opacity:.94;scale:1; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .hw-play::after { animation:none; }
+}

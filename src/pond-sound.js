@@ -9,7 +9,7 @@ const eighth=.38;
 const recordedCues = ['chomp', 'nom', 'spit', 'gag', 'hull', 'scrub'];
 const sampleRequests = new Map();
 
-export function pondSound({ music: musicSource = null, ambient = true, recorded = false } = {}) {
+export function pondSound({ music: musicSource = null, ambient = true, recorded = false, musicVolume = .19 } = {}) {
   let context,output,texture,timer,next,step=0;
   let muted=false;
   try { muted=localStorage.getItem('earth-care-rangers:pond-muted')==='true'; } catch {}
@@ -24,7 +24,7 @@ export function pondSound({ music: musicSource = null, ambient = true, recorded 
   let playing = false;
   if (music) {
     music.loop = true;
-    music.volume = .19;
+    music.volume = musicVolume;
     music.preload = 'auto';
   }
 
@@ -178,6 +178,7 @@ export function pondSound({ music: musicSource = null, ambient = true, recorded 
       context?.close().catch(() => {});
     },
     get muted(){ return muted; },
+    setMusicVolume(volume) { if (music) music.volume = volume; },
     toggle() {
       muted=!muted;
       try { localStorage.setItem('earth-care-rangers:pond-muted',String(muted)); } catch {}

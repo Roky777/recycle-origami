@@ -28,11 +28,13 @@ export function bindPaperFold(board, fold, next, cue) {
     cutout.setAttribute('points', !reset && fold.flap ? flat.map(point => point.join(',')).join(' ') : '');
     shadow.setAttribute('points', reset ? '' : moving.map(([x,y]) => `${x+lift*1.6},${y+lift*3}`).join(' '));
     shadow.style.opacity = lift * .27;
-    grip.style.left = `${sx+(tx-sx)*t}%`;
-    grip.style.top = `${sy+(ty-sy)*t}%`;
+    if (grip) {
+      grip.style.left = `${sx+(tx-sx)*t}%`;
+      grip.style.top = `${sy+(ty-sy)*t}%`;
+    }
   }
 
-  guideButton.addEventListener('click', () => {
+  function demonstrate(complete = false) {
     if (pointer !== undefined || demo) return;
     demo = true;
     board.classList.add('hc-demonstrating');
@@ -40,7 +42,8 @@ export function bindPaperFold(board, fold, next, cue) {
     cue('paper');
     let started;
     const finish = () => {
-      paint(0);
+      if (complete && board.isConnected) return next();
+      if (grip) paint(0);
       board.classList.remove('hc-demonstrating');
       guideButton.removeAttribute('aria-disabled');
       demo = false;
@@ -49,16 +52,19 @@ export function bindPaperFold(board, fold, next, cue) {
       if (!board.isConnected) return;
       started ??= now;
       const elapsed = now - started;
-      if (elapsed >= 1550) return finish();
-      const progress = clamp(elapsed / 780);
-      paint(fold.unfold && elapsed > 1060 ? 1-clamp((elapsed-1060)/450) : progress);
+      if (elapsed >= 2200) return finish();
+      const progress = clamp(elapsed / 980);
+      paint(fold.unfold && elapsed > 1480 ? 1-clamp((elapsed-1480)/620) : progress);
       requestAnimationFrame(frame);
     }
     if (reduced) {
-      paint(1);
-      setTimeout(finish,850);
+      paint(fold.unfold ? 0 : 1);
+      setTimeout(finish,complete ? 80 : 700);
     } else requestAnimationFrame(frame);
-  });
+  }
+  guideButton.addEventListener('click', () => demonstrate());
+  board.parentElement.querySelector('[data-auto-fold]')?.addEventListener('click', () => demonstrate(true));
+  if (!grip) return;
 
   const location = event => {
     const bounds = board.getBoundingClientRect();

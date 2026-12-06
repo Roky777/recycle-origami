@@ -26,7 +26,7 @@ export const paperCrafts = {
     name: 'Paper plane', art: plane, verb: 'Fly', paper: 'rectangle', hue: 210,
     tip: 'Pinch the middle and give it a gentle throw with the wings level.',
     folds: [
-      { say: 'Fold left to right. Press the crease, then open it again.', faces: planeSheet, from: [23,50], to: [77,50], crease: [50,11,50,89],
+      { say: 'Stand the paper tall. Bring the left edge to the right edge.', faces: planeSheet, from: [23,50], to: [77,50], crease: [50,11,50,89],
         flap: ['23,11 50,11 50,89 23,89','77,11 50,11 50,89 77,89'], unfold: true },
       { say: 'Fold the top-left corner to the center crease.', faces: planeSheet, from: [23,11], to: [50,38], guide: center, crease: [23,38,50,11], flap: planeLeft },
       { say: 'Fold the top-right corner to the center crease.', faces: ['50,11 77,11 77,89 23,89 23,38', planeLeft[1]],
@@ -35,7 +35,7 @@ export const paperCrafts = {
         from: [23,38], to: [50,49], guide: center, crease: [50,11,23,76], flap: planeNarrowLeft },
       { say: 'Bring the right slanted edge to the center too.', faces: ['50,11 77,38 77,89 23,89 23,76', planeNarrowLeft[1], planeRight[1]],
         from: [77,38], to: [50,49], guide: center, crease: [50,11,77,76], flap: planeNarrowRight },
-      { say: 'Fold the plane in half along its middle crease.', faces: planeBody, from: [24,83], to: [76,83], crease: [50,11,50,89],
+      { say: 'Fold the left half over along the middle. Keep the folded corners inside.', faces: planeBody, from: [24,83], to: [76,83], crease: [50,11,50,89],
         flap: ['50,11 23,76 23,89 50,89','50,11 77,76 77,89 50,89'] },
       { say: 'Fold one wing down. Keep a narrow strip along the middle to hold.', faces: planeSide,
         from: [77,83], to: [29,83], crease: [53,18,53,89], flap: wing },
@@ -49,8 +49,8 @@ export const paperCrafts = {
     name: 'Paper boat', art: boat, verb: 'Sail', paper: 'rectangle', hue: 39,
     tip: 'Flatten the bottom and try floating it in a shallow tray.',
     folds: [
-      { say: 'Fold the top edge down to the bottom edge.', faces: sheet, from: [50,10], to: [50,90], crease: [30,50,70,50], flap: ['30,10 70,10 70,50 30,50','30,90 70,90 70,50 30,50'] },
-      { say: 'With the fold at the top, make a center crease and reopen.', faces: half, from: [30,50], to: [70,50], crease: [50,30,50,70], unfold: true, flap: ['30,30 50,30 50,70 30,70','70,30 50,30 50,70 70,70'] },
+      { say: 'Stand the paper tall. Match the top edge to the bottom edge.', faces: sheet, from: [50,10], to: [50,90], crease: [30,50,70,50], flap: ['30,10 70,10 70,50 30,50','30,90 70,90 70,50 30,50'] },
+      { say: 'Keep the closed edge at the top. Match the left and right edges.', faces: half, from: [30,50], to: [70,50], crease: [50,30,50,70], unfold: true, flap: ['30,30 50,30 50,70 30,70','70,30 50,30 50,70 70,70'] },
       { say: 'Fold the top-left corner to the center crease.', faces: half, from: [30,30], to: [50,50], guide: halfCenter, crease: [30,50,50,30], flap: ['30,30 50,30 30,50','50,50 50,30 30,50'] },
       { say: 'Fold the top-right corner in. Leave the strips loose.', faces: ['50,30 70,30 70,70 30,70 30,50',hat[1]], from: [70,30], to: [50,50], guide: halfCenter, crease: [50,30,70,50], flap: ['70,30 50,30 70,50','50,50 50,30 70,50'] },
       { say: 'Fold the front bottom strip up along the triangle.', faces: hat, from: [50,70], to: [50,30], crease: [30,50,70,50], flap: ['30,50 70,50 70,70 30,70','30,50 70,50 70,30 30,30'] },
@@ -70,10 +70,10 @@ export function nextPaperCraft(crafts) {
 }
 
 let figureId = 0;
-function paperArt(craft, content, className, viewBox = '0 0 100 100') {
+function paperArt(craft, content, className, viewBox = '0 0 100 100', isLesson = false) {
   const id = `hc-paper-${++figureId}`;
   const hue = craft.hue;
-  const panels = [
+  const panels = isLesson ? [['#e1e5e9','#aab8c7'], ['#c6d0dc','#90a3b5'], ['#d7dfe4','#a7b4c3']] : [
     [`hsl(${hue} 64% 93%)`, `hsl(${hue} 37% 77%)`],
     [`hsl(${hue} 71% 80%)`, `hsl(${hue} 45% 59%)`],
     [`hsl(${hue} 53% 89%)`, `hsl(${hue} 37% 70%)`],
@@ -125,5 +125,5 @@ export function foldDiagram(fold, craft) {
       ${fold.crease ? `<path d="M${a} ${b} L${c} ${d}" stroke="#8b573b" stroke-width=".8" stroke-dasharray="2.1 1.4"/>` : ''}
       <path d="M${x} ${y} Q${(x+tx)/2-3} ${(y+ty)/2-5} ${tx} ${ty}" stroke="#17675f" stroke-width="1" stroke-dasharray="2 1.5" marker-end="url(#${id}-arrow)"/>
       <circle cx="${tx}" cy="${ty}" r="3.05" stroke="#17675f" stroke-width=".8" fill="#fff9e3" fill-opacity=".8"/>
-    </g>`, 'hf-fold-diagram');
+    </g>`, 'hf-fold-diagram', '0 0 100 100', true);
 }
