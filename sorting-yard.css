@@ -1,0 +1,218 @@
+#rangers[data-sorting-yard] { background: #e0c398; }
+
+[data-sorting-yard] .pw-stage::after { box-shadow: none; }
+
+.sort-sr-only {
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  margin:-1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+
+.sort-sea {
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;
+  clip-path:polygon(0 37.6%,9% 37.5%,20% 36.9%,28% 35%,87% 35%,87% 46.5%,83% 51%,74% 53%,61% 54.8%,30% 54.8%,13.6% 54.4%,13.6% 49%,10% 46.5%,0 44%);
+  pointer-events:none;
+}
+.sort-sea[data-live] { opacity:.86; }
+.sort-fleet { position:absolute;inset:0;pointer-events:none; }
+.sort-boat {
+  position:absolute;left:0;top:39.8%;width:6.2%;
+  animation:sort-boat-cruise 114s -8s linear infinite;
+}
+.sort-fleet .sort-boat img {
+  position:relative;width:100%;height:auto;object-fit:contain;
+  transform-origin:50% 95%;animation:sort-boat-rock 4.4s ease-in-out infinite;
+}
+.sort-boat i {
+  position:absolute;right:53%;bottom:-4%;width:120%;height:10%;
+  background:linear-gradient(95deg,transparent 8%,#b6d9d7 73%,#dbe7d9);
+  clip-path:polygon(0 58%,36% 46%,50% 0,100% 32%,100% 100%,35% 66%);
+  opacity:.62;animation:sort-wake 4s ease-in-out infinite;
+}
+.sort-boat + .sort-boat {
+  left:0;top:35.8%;width:3.5%;opacity:.71;
+  animation-duration:154s;animation-delay:-35s;animation-direction:reverse;
+}
+.sort-boat + .sort-boat i { right:auto;left:57%;scale:-1 1;animation-delay:-2.1s; }
+.sort-boat + .sort-boat img { animation-duration:5.7s;animation-delay:-1.6s; }
+@keyframes sort-boat-cruise {
+  0% { transform:translateX(10cqw);opacity:0; }
+  6% { opacity:.85; }
+  94% { opacity:.85; }
+  100% { transform:translateX(81cqw);opacity:0; }
+}
+@keyframes sort-boat-rock {
+  0%,100% { transform:translateY(0) rotate(-2deg); }
+  50% { transform:translateY(-.24cqh) rotate(2.4deg); }
+}
+@keyframes sort-wake {
+  0%,100% { opacity:.32;transform:scaleX(.85); }
+  50% { opacity:.7;transform:scaleX(1); }
+}
+.sort-sky { position:absolute;inset:0;overflow:hidden;pointer-events:none;clip-path:polygon(0 0,100% 0,100% 3%,84% 18%,84% 20%,89% 21%,80.5% 29.5%,0 29.5%); }
+.sort-sky .sort-cloud {
+  position:absolute;height:auto;object-fit:contain;
+  animation:sort-cloud-drift 105s linear infinite;
+}
+.sort-sky .sort-cloud-near { left:-37%;top:4%;width:33%;animation-delay:-46s;opacity:.86; }
+.sort-sky .sort-cloud-far { left:-37%;top:15%;width:21%;animation-duration:146s;animation-delay:-49s;opacity:.57; }
+@keyframes sort-cloud-drift {
+  from { transform:translateX(0); }
+  to { transform:translateX(138cqw); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .sort-sky .sort-cloud { animation:none; }
+  .sort-sky .sort-cloud-near { left:37%; }
+  .sort-sky .sort-cloud-far { left:6%; }
+  .sort-boat,.sort-fleet .sort-boat img,.sort-boat i { animation:none; }
+  .sort-boat { left:16%; }
+  .sort-boat + .sort-boat { left:65%; }
+}
+
+[data-sorting-yard] .pw-toolbar .pw-button,
+[data-sorting-yard] .pw-sort-again {
+  background: #f1cc83;
+  border: max(1px, .26cqh) solid #615044;
+  color: #2f4247;
+  box-shadow: 0 .45cqh #695539a1;
+  border-radius: .78em;
+}
+
+[data-sorting-yard] .pw-yard .pw-bin {
+  transform-origin: 50% 88%;
+  transition: filter .13s ease;
+}
+
+[data-sorting-yard] .pw-yard .pw-paper { z-index: 4; }
+[data-sorting-yard] .pw-yard .pw-bin.over,
+[data-sorting-yard] .pw-yard .pw-bin.happy,
+[data-sorting-yard] .pw-yard .pw-bin.reject {
+  scale: 1;
+  animation: none;
+  filter: none;
+}
+
+[data-sorting-yard] .sort-rig {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+[data-sorting-yard] .pw-yard .pw-cast-shadow {
+  opacity: .61;
+  height: 4.7cqh;
+  translate: -46% -98%;
+  background: radial-gradient(ellipse at 48% 42%, #634638a6, #754b3752 48%, transparent 73%);
+}
+[data-sorting-yard] .pw-yard .pw-shadow-paper { height: 4cqh; opacity: .52; }
+
+[data-sorting-yard] .sort-eyelids {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sorting-blink calc(4.9s + var(--n, 0) * .4s) linear infinite;
+  animation-delay: calc(var(--n, 0) * -.84s);
+}
+@keyframes sorting-blink {
+  0%, 88%, 96%, 100% { scale: 1; }
+  92%, 93% { scale: 1 .08; }
+}
+
+[data-sorting-yard] .pw-bin.happy .sort-eyelids { animation:sort-chew-squint 1.55s ease-in-out both; }
+[data-sorting-yard] .pw-bin.reject .sort-eyelids { animation:sort-spit-squint 1.34s ease-in-out both; }
+[data-sorting-yard] .pw-bin.startled .sort-eyelids { animation:sort-startle .475s ease-out both; }
+[data-sorting-yard] .pw-bin.happy .sort-eye:nth-of-type(2) .sort-eyelids { animation-delay:.045s; }
+@keyframes sort-chew-squint {
+  0%,16%,25%,92%,100%{scale:1}
+  34%,51%,67%{scale:1 .23}
+  41%,58%{scale:1 .76}
+  77%,86%{scale:1 .4}
+}
+@keyframes sort-spit-squint {
+  0%,27%,100% { scale:1; }
+  18%,35% { scale:1.08 1.17; }
+  45%,51%,64% { scale:1 .13; }
+  57% { scale:1 .49; }
+  76% { scale:1.03 1.25; }
+  83% { scale:1 .65; }
+}
+@keyframes sort-startle {
+  0%,100% { scale:1; }
+  23% { scale:1 .15; }
+  49% { scale:1.07 1.23; }
+}
+
+[data-sorting-yard] .pw-yard .pw-item { z-index: 9; }
+[data-sorting-yard] .pw-yard .pw-item.held { z-index: 18; }
+[data-sorting-yard] .pw-yard .pw-item.pw-ready::after { content: none; }
+[data-sorting-yard] .sort-scrap { width:100%; height:100%; display:block; pointer-events:none; }
+[data-sorting-yard] .pw-item[aria-pressed='true'] .sort-scrap { filter:drop-shadow(0 0 .52cqh #fff7d0); }
+[data-sorting-yard] .pw-yard .pw-item:not(.held,.settling,.sort-returned,[aria-pressed='true']) .sort-scrap { animation: sorting-prop-arrival .48s cubic-bezier(.18,.68,.3,1) both; }
+[data-sorting-yard] .pw-yard .pw-item.sort-returned .sort-scrap { animation:none; }
+@keyframes sorting-prop-arrival {
+  0% { opacity: 0; transform: translateY(49%) rotate(-11deg) scale(.69); }
+  25% { opacity: 1; }
+  60% { opacity: 1; transform: translateY(-7%) rotate(3deg) scale(1.05); }
+  100% { opacity: 1; transform: none; }
+}
+
+[data-sorting-yard] .pw-tray img,
+[data-sorting-yard] .pw-tray-front img {
+  transform-origin: 50% 91%;
+  filter: drop-shadow(0 .43cqh .19cqh #49564647);
+  animation: sorting-bag-rustle .44s ease-out both;
+}
+[data-sorting-yard] .pw-tray-front { clip-path:none; }
+[data-sorting-yard] .pw-tray-front img { filter:none; }
+.sort-bag-stock {
+  position:absolute;left:var(--x);top:var(--y);width:var(--w);aspect-ratio:1;translate:-50% -50%;
+  z-index:7;pointer-events:none;
+}
+.sort-bag-stock .sort-scrap {
+  position:absolute;left:25%;top:55%;width:48%;height:49%;object-fit:contain;
+  translate:-50% -50%;rotate:-16deg;filter:brightness(.86) saturate(.87);
+}
+.sort-bag-stock .sort-scrap + .sort-scrap { left:73%;top:53%;rotate:18deg; }
+
+
+.sort-fx { position:absolute;z-index:16;width:0;height:0;pointer-events:none; }
+.sort-fx img {
+  position:absolute;width:var(--fx-size);aspect-ratio:1;left:0;top:0;translate:-50% -50%;
+  object-fit:contain;opacity:0;animation:sort-fx-arc .59s var(--fx-delay) cubic-bezier(.13,.56,.34,1) both;
+}
+.sort-fx-reject img { animation-duration:.47s; }
+.sort-fx-celebrate::before {
+  content:'';position:absolute;left:0;top:0;width:8cqh;aspect-ratio:1;translate:-50% -50%;
+  border:.42cqh solid #fff0a7;border-radius:50%;box-shadow:0 0 .8cqh #ffc55c,inset 0 0 .8cqh #ffd772a0;
+  animation:sort-fx-ring .47s ease-out both;
+}
+@keyframes sort-fx-arc {
+  0%{opacity:0;transform:scale(.1)}
+  22%{opacity:1}
+  64%{opacity:.9;transform:translate(calc(var(--fx-x) * .79),calc(var(--fx-y) * .93 - 1cqh)) rotate(var(--fx-roll)) scale(1)}
+  100%{opacity:0;transform:translate(var(--fx-x),calc(var(--fx-y) + 2cqh)) rotate(var(--fx-roll)) scale(.28)}
+}
+@keyframes sort-fx-ring { 0%{opacity:.78;scale:.25} 65%{opacity:.43} 100%{opacity:0;scale:2.1} }
+@keyframes sorting-bag-rustle {
+  0%,100% { transform:none; }
+  26% { transform:translateY(1.6%) scale(1.05,.95) rotate(-1.2deg); }
+  57% { transform:translateY(-.6%) scale(.99,1.025) rotate(.9deg); }
+  79% { transform:rotate(-.4deg); }
+}
+
+.pw-sort-again {
+  position:absolute;
+  bottom:13%;
+  left:55%;
+  translate:-50% 0;
+  width:max(46px, 11cqh);
+  aspect-ratio:1;
+  padding:0;
+  animation:sorting-prop-arrival .43s ease-out both;
+}
