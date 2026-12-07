@@ -125,3 +125,29 @@ body:has(> [data-harbor-slot]) #rangers { width:min(100vw,177.78dvh);height:min(
 @media (prefers-reduced-motion:reduce) {
   .hw-play::after { animation:none; }
 }
+
+.hb-rotate { display:none; }
+@media (orientation:portrait) {
+  #harbor,body:has(> [data-harbor-slot]) #rangers { width:100vw;height:100dvh; }
+  #harbor > :not(.hb-rotate),[data-harbor-slot] > .hb-welcome { display:none; }
+  :is(#harbor,[data-harbor-slot]) > .hb-rotate {
+    position:absolute;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;
+    gap:1.3rem;padding:1.5rem;text-align:center;
+    background:radial-gradient(ellipse at center,#336755,#163d38 73%);
+    color:#fff2ce;font-size:clamp(1.25rem,5vw,2rem);
+  }
+  .hb-rotate p { margin:0; }
+  .hb-rotate-phone {
+    width:4.8rem;height:2.8rem;border:.18rem solid #ffdfa1;border-radius:.55rem;
+    box-shadow:inset 0 0 0 .32rem #234c41;rotate:-90deg;
+    background:linear-gradient(145deg,#79bbb8,#326d61);animation:hb-turn-phone 2.5s ease-in-out infinite;
+  }
+  .hb-rotate-phone::after {
+    content:'';position:absolute;right:.18rem;top:40%;width:.18rem;height:20%;
+    background:#ffdfa1;border-radius:1rem;
+  }
+}
+@keyframes hb-turn-phone { 18% { rotate:-90deg; } 63%,100% { rotate:0deg; } }
+@media (prefers-reduced-motion:reduce) {
+  .hb-rotate-phone { animation:none;rotate:0deg; }
+}

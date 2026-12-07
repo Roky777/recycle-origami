@@ -418,3 +418,20 @@
 #harbor:-webkit-full-screen {
   width:100%;height:100%;max-width:none;max-height:none;margin:0;
 }
+
+@media (orientation:landscape) {
+  #harbor .hb-place.hb-forward {
+    width:max(44px,var(--size));
+    left:min(var(--x),calc(100% - env(safe-area-inset-right) - max(25px,5cqh)));
+    top:min(var(--y),calc(100% - env(safe-area-inset-bottom) - max(25px,5cqh)));
+  }
+  #harbor .pw-sort-again {
+    min-width:44px;min-height:44px;margin-right:env(safe-area-inset-right);
+    margin-bottom:env(safe-area-inset-bottom);
+  }
+  #harbor .hb-toolbar .hb-key[data-hb="sound"] { min-width:44px; }
+}
+@container (max-height:360px) {
+  .hb-fair-board { width:min(79%,135cqh); }
+  #harbor .hb-fair-card button,#harbor .hb-fair-board footer button { min-height:36px; }
+}

@@ -3,6 +3,8 @@ import { paperCrafts, paperFigure } from './paper-folds.js';
 import { courseBoard, mountCourse } from './harbor-course-view.js';
 import { at, harborBackdrop, picture, uiIcon } from './harbor-view.js';
 
+const portrait = matchMedia('(orientation: portrait)');
+
 const nurseryArt = 'harbor-seed-tray.png';
 const planterArt = 'harbor-planter.png';
 const games = {
@@ -62,9 +64,11 @@ export function projectGameScene(kind, { returnLabel = 'Back to the fair', canEx
     <div class="cg-title"><b>${game.title}</b><output></output></div>
     ${kind === 'boat' || kind === 'plane' ? courseBoard(kind, record) : kind === 'cup' ? cupBoard() : activityBoard(kind)}
     <div class="sort-sr-only cg-message" role="status">${game.rule}</div>
+    <div class="cg-round-actions" role="group" aria-label="Round actions">
+    <button type="button" class="cg-retry" data-hb="project-replay" aria-label="Play again" hidden>${uiIcon('crank')}</button>
     <button type="button" class="hb-key hb-forward cg-next" data-hb="project-continue"
       aria-label="${returnLabel}" ${canExit ? '' : 'hidden'}>${uiIcon('arrow')}</button>
-    <button type="button" class="cg-retry" data-hb="project-replay" aria-label="Play again" hidden>${uiIcon('crank')}</button>
+    </div>
   </div>`, game.rule];
 }
 
@@ -254,6 +258,11 @@ function runCup(node, result, cue, finish) {
 
   function frame(now) {
     if (!node.isConnected || !running) return;
+    if (portrait.matches) {
+      last = undefined;
+      requestAnimationFrame(frame);
+      return;
+    }
     const dt = last ? Math.min(.05,(now-last)/1000) : 0;
     last = now;
     elapsed += dt;

@@ -1,6 +1,8 @@
 import { courses, newRun, stepCourse } from './harbor-course.js';
 import { asset, picture, uiIcon } from './harbor-view.js';
 
+const portrait = matchMedia('(orientation: portrait)');
+
 const control = (key, label, symbol) =>
   `<button type="button" data-cg="${key}" aria-label="${label}">${uiIcon(symbol)}</button>`;
 
@@ -95,6 +97,11 @@ export function mountCourse(node, cue, finish) {
   }
   function frame(now) {
     if (!node.isConnected || !running) return;
+    if (portrait.matches) {
+      previous = undefined;
+      requestAnimationFrame(frame);
+      return;
+    }
     const dt = previous ? Math.min(.045,(now-previous)/1000) : 0;
     previous = now;
     const gate = run.gate;

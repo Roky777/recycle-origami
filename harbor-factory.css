@@ -623,3 +623,13 @@
 .hc-book button[data-hb^="craft-pick-"] > .hb-ui-icon { width:1em;height:1em; }
 .hc-prepare-picture > .hb-ui-icon { width:clamp(17px,5.5cqh,51px);height:auto; }
 .hf-gesture-guide > i .hb-ui-icon { width:100%;height:auto;display:block; }
+
+#harbor .hc-result-actions {
+  bottom:max(9%,calc(env(safe-area-inset-bottom) + 8px));
+  gap:clamp(10px,2cqw,24px);
+}
+#harbor .hc-result-actions button,#harbor .hc-book-back { min-height:44px; }
+#harbor .hc-book-back { right:max(5%,calc(env(safe-area-inset-right) + 8px)); }
+@container (max-height:300px) {
+  .hc-result { top:35%;width:min(34cqw,58cqh); }
+}

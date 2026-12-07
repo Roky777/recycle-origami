@@ -20,7 +20,7 @@ stage.id = 'harbor';
 stage.setAttribute('aria-label', 'Earth Care Rangers, Harbor Patrol');
 sorting.before(stage);
 stage.innerHTML = '<section class="hb-scene"></section><div class="hb-actions"></div><p role="status" class="sort-sr-only" aria-live="polite"></p>';
-stage.append(sorting, welcome);
+stage.append(sorting, welcome, sorting.querySelector('.hb-rotate'));
 stage.insertAdjacentHTML('beforeend', `<div class="hb-scene-wait" hidden>
   <div role="status"><i aria-hidden="true"></i><span>Loading</span></div>
   <button type="button" class="hb-key" data-hb="retry-scene" hidden>Retry</button>
