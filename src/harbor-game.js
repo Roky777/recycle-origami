@@ -35,15 +35,12 @@ let storage;
 try { storage = window.localStorage; } catch {}
 let state = readMission(storage);
 const musicKey = 'earth-care-rangers:music-level';
-const voiceKey = 'earth-care-rangers:voice-muted';
 let musicLevel = 45;
-let voiceMuted = false;
 try {
   const saved = storage?.getItem(musicKey);
   if (saved !== null && saved !== undefined && Number.isFinite(Number(saved))) {
     musicLevel = Math.max(0, Math.min(100, Math.round(Number(saved) / 5) * 5));
   }
-  voiceMuted = storage?.getItem(voiceKey) === 'true';
 } catch {}
 let soundPanelOpen = false;
 const maxMusicVolume = .24;
@@ -65,8 +62,6 @@ let keyboard = false;
 let playCraft = false;
 let galleryGame;
 let regularState;
-let hasInteracted = false;
-let lastGuidance = '';
 const persist = () => { if (!regularState) saveMission(storage, state); };
 const atPaperCraft = () => state.phase === 'factory' && state.route === 'paper' && routes.paper.steps[state.step]?.action === 'craft';
 const inCraft = () => state.phase === 'craftbook' || atPaperCraft();
@@ -79,24 +74,22 @@ function activeProject() {
 }
 
 
-const speak = message => {
-  if (mute || voiceMuted || !window.speechSynthesis || !message) return;
-  window.speechSynthesis.cancel();
-  const line = new SpeechSynthesisUtterance(message);
-  line.lang = 'en';
-  line.rate = .84;
-  window.speechSynthesis.speak(line);
-};
-function say(message, aloud = false) {
-  status.textContent = message;
-  if (aloud && hasInteracted) speak(message);
+const say = message => { status.textContent = message; };
+
+function enterFullscreen() {
+  if (document.fullscreenElement || document.webkitFullscreenElement || navigator.standalone ||
+      matchMedia('(display-mode: standalone)').matches) return;
+  const request = stage.requestFullscreen ?? stage.webkitRequestFullscreen ?? stage.webkitRequestFullScreen;
+  if (!request) return;
+  try {
+    // Request during the Play gesture, before the transition animation yields.
+    const entered = request.call(stage);
+    if (entered) entered.catch(() => {});
+  } catch {
+    // Continue playing in the available viewport when fullscreen is denied.
+  }
 }
-function guide(message) {
-  say(message, message !== lastGuidance);
-  lastGuidance = message;
-}
-stage.addEventListener('pointerdown', () => { hasInteracted = true; }, { capture: true });
-stage.addEventListener('keydown', () => { hasInteracted = true; }, { capture: true });
+
 const send = (type, extra = {}) => {
   if (parent !== window) parent.postMessage({ source: 'little-world-game', type, ...extra }, location.origin);
 };
@@ -107,7 +100,7 @@ const boxCenter = element => {
 };
 
 function renderToolbar(focusKey) {
-  controls.innerHTML = toolbar({ masterMuted: mute, voiceMuted, musicLevel, soundPanelOpen });
+  controls.innerHTML = toolbar({ masterMuted: mute, musicLevel, soundPanelOpen });
   if (focusKey) controls.querySelector(`[data-hb="${focusKey}"]`)?.focus({ preventScroll: true });
 }
 
@@ -124,7 +117,6 @@ function setSoundPanel(open, restoreFocus = true) {
 function setMasterMuted(next) {
   if (mute === next) return;
   mute = next;
-  if (mute) window.speechSynthesis?.cancel();
   if (sound.muted !== mute) sound.toggle();
   sortingSession?.setMuted(mute);
 }
@@ -230,7 +222,7 @@ async function render({ focus = keyboard } = {}) {
         pieces: missionLoad(state),
         onInteract() { sound.start(); },
         onSort(item) { state.sorted = item; persist(); },
-        onGuide: guide,
+        onGuide: say,
         onFinish() {
           sortingSession = undefined;
           state.phase = 'dock';
@@ -301,20 +293,20 @@ async function render({ focus = keyboard } = {}) {
     track.replaceWith(previousTrack);
   }
   renderToolbar();
-  guide(message);
+  say(message);
   scene.querySelectorAll('[data-rig]').forEach(node => attachRig(node.parentElement));
   if (project) mountProjectGame(scene.querySelector('[data-project-game]'), key => sound.cue(key), run => {
     const improved = recordCourse(state, project, run);
     if (improved) persist();
     return improved;
-  }, text => say(text, true));
+  }, say);
   else if (inCraft()) bindCraft(scene, state, advanceFold, key => sound.cue(key));
   const workbench = scene.querySelector('.hf-surface');
   if (workbench) bindWorkshop(workbench, {
     level: state.loadout.paper,
     complete: () => work(),
     cue: key => sound.cue(key),
-    wrong: () => { sound.cue('retry'); say('Try the other one.', true); },
+    wrong: () => { sound.cue('retry'); say('Try the other one.'); },
   });
   if (focus) (scene.querySelector('.hb-litter, .hb-forward:not([hidden])') ?? scene.querySelector('button:not([disabled])'))?.focus({ preventScroll: true });
   warmNext();
@@ -399,7 +391,7 @@ async function work(button) {
   }
   const duration = addSurfaceEffect(surface, step, state.route);
   sound.cue(step.cue === 'machine-turn' ? 'factory-stir' : step.cue);
-  if (step.action === 'time') say('Months go by. The apple and leaves slowly turn into compost.', true);
+  if (step.action === 'time') say('Months go by. The apple and leaves slowly turn into compost.');
   await wait(duration);
   state.step++;
   busy = false;
@@ -418,7 +410,7 @@ function endFactoryIntro() {
 async function board(origin) {
   if (!selectedCargo) {
     sound.cue('ferry-bell');
-    say('Tap a bin first, then ring the bell.', true);
+    say('Tap a bin first, then ring the bell.');
     const first = scene.querySelector('.hb-cargo');
     first?.classList.add('hb-hint');
     return;
@@ -471,25 +463,18 @@ async function pickup(index, button, origin) {
 async function action(button, origin) {
   if (!button) return;
   const key = button.dataset.hb;
-  hasInteracted = true;
   if (key === 'retry-scene') return retryScene?.();
   if (key === 'start-game') {
     if (started || busy) return;
     busy = true;
     sound.start();
+    enterFullscreen();
     sound.cue('connection');
     button.classList.add('hw-launching');
     burst(...boxCenter(button), 14, 'glint');
     await wait(330);
     busy = false;
     startGame();
-    return;
-  }
-  if (key === 'listen') {
-    if (mute || voiceMuted) {
-      setSoundPanel(true);
-      controls.querySelector(mute ? '[data-hb="master-mute"]' : '[data-hb="voice-mute"]').focus({ preventScroll: true });
-    } else speak(status.textContent);
     return;
   }
   if (key === 'sound') {
@@ -502,13 +487,6 @@ async function action(button, origin) {
     if (!mute) sound.start();
     renderToolbar('master-mute');
     send('sound-state', { muted: mute });
-    return;
-  }
-  if (key === 'voice-mute') {
-    voiceMuted = !voiceMuted;
-    try { storage?.setItem(voiceKey, String(voiceMuted)); } catch {}
-    if (voiceMuted) window.speechSynthesis?.cancel();
-    renderToolbar('voice-mute');
     return;
   }
   if (busy || transitioning) return;
@@ -567,7 +545,7 @@ async function action(button, origin) {
     if (!keyboard) return;
     if (button.dataset.incorrect) {
       sound.cue('retry');
-      say('Try the other one.', true);
+      say('Try the other one.');
       return;
     }
     return work(button);
@@ -727,7 +705,7 @@ function startGame() {
 async function prepareWelcome() {
   scene.hidden = sorting.hidden = true;
   const welcomeArt = imageSources(welcome);
-  const toolbarArt = ['harbor-welcome-painted-listen.png', 'harbor-welcome-painted-speaker.png', 'harbor-welcome-listen.png', 'harbor-welcome-music.png'].map(asset);
+  const toolbarArt = ['harbor-welcome-painted-speaker.png', 'harbor-welcome-speaker.png', 'harbor-welcome-music.png'].map(asset);
   const firstPlan = state.phase === 'case' ? scenePlan({ ...state, phase: 'clean' }, null, false) :
     factoryIntro ? scenePlan(state, null, false) : null;
   const sceneArt = [...scenePlan().sources, ...(firstPlan?.sources ?? [])];
@@ -764,7 +742,7 @@ async function prepareWelcome() {
     if (state.phase !== 'case') {
       play.setAttribute('aria-label', 'Continue');
     }
-    guide(state.phase === 'case' ? 'Tap Play to start.' : 'Tap Continue to keep playing.');
+    say(state.phase === 'case' ? 'Tap Play to start.' : 'Tap Continue to keep playing.');
     if (keyboard) play.focus({ preventScroll: true });
   }
   await load();
@@ -775,7 +753,6 @@ function switchPlaytestState(next, intro, play, gallery) {
   sortingSession = selectedCargo = sailing = drag = undefined;
   suppressClickUntil = 0;
   state = next;
-  lastGuidance = '';
   factoryIntro = intro;
   playCraft = play;
   galleryGame = gallery;

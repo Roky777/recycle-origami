@@ -103,8 +103,7 @@ body:has(> [data-harbor-slot]) #rangers { width:min(100vw,177.78dvh);height:min(
 .hw-play > img,.hw-retry > img { width:100%;height:100%;object-fit:contain;display:block; }
 #harbor :is(.hw-play,.hw-retry)[hidden],.hw-retry[hidden] { display:none; }
 #harbor .hw-play:hover,#harbor .hw-retry:hover { filter:brightness(1.1) drop-shadow(0 .7cqh 1.1cqh #3c271974); }
-#harbor .hb-toolbar .hb-key:is([data-hb="listen"],[data-hb="sound"]):enabled,
-#harbor .hb-toolbar .hb-key:is([data-hb="listen"],[data-hb="sound"]):disabled {
+#harbor .hb-toolbar .hb-key[data-hb="sound"] {
   position:relative;background:none;border:0;box-shadow:none;
   width:max(34px,5.65cqw);filter:drop-shadow(0 .45cqh .48cqh #34292082);
 }

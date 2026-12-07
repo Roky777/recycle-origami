@@ -39,21 +39,17 @@ const forward = label => control('forward', label, uiIcon('arrow'), 91, 85, 7, '
 const ferry = (route, loaded = false) => `<div class="hb-ferry${loaded ? ' hb-loaded' : ''}">${picture('harbor-ferry.png')}
   <i class="hb-cargo-anchor"></i>${loaded ? `<div class="hb-deck-bin">${binRig(route, asset)}</div>` : ''}</div>`;
 
-export function toolbar({ masterMuted, voiceMuted, musicLevel, soundPanelOpen }) {
+export function toolbar({ masterMuted, musicLevel, soundPanelOpen }) {
   const icon = name => picture(`harbor-welcome-${name}.png`, 'hb-sound-icon');
   return `<div class="hb-toolbar">
-    <button class="hb-key hb-listen" data-hb="listen" aria-label="Hear what to do" data-guide-muted="${voiceMuted || masterMuted}">${picture('harbor-welcome-painted-listen.png', 'hb-painted-control')}</button>
     <button class="hb-key" data-hb="sound" aria-label="Sound settings" data-muted="${masterMuted}" aria-expanded="${soundPanelOpen}" aria-controls="hb-sound-panel">${picture('harbor-welcome-painted-speaker.png', 'hb-painted-control')}</button>
     <section id="hb-sound-panel" class="hb-sound-panel" aria-label="Sound settings" ${soundPanelOpen ? '' : 'hidden'}>
       <button type="button" data-hb="master-mute" aria-label="Mute all sound" aria-pressed="${masterMuted}">
-        ${icon('speaker')}<span>Sound</span><span class="hb-voice-state">${masterMuted ? 'Off' : 'On'}</span>
+        ${icon('speaker')}<span>Sound</span><span class="hb-sound-state">${masterMuted ? 'Off' : 'On'}</span>
       </button>
       <label class="hb-volume">${icon('music')}<span>Music</span>
         <input type="range" min="0" max="100" step="5" value="${musicLevel}" aria-label="Music volume">
       </label>
-      <button type="button" data-hb="voice-mute" aria-label="Mute guide voice" aria-pressed="${voiceMuted}">
-        ${icon('listen')}<span>Voice</span><span class="hb-voice-state">${voiceMuted ? 'Off' : 'On'}</span>
-      </button>
     </section>
   </div>`;
 }
