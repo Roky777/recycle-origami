@@ -274,7 +274,7 @@
 .hb-unaided img { width:3cqh; }
 
 #harbor .hb-test-trigger {
-  position:absolute;right:1.25%;bottom:1.8%;z-index:40;min-height:28px;padding:.35em .7em;
+  position:absolute;left:max(12px,env(safe-area-inset-left));right:auto;bottom:max(8px,env(safe-area-inset-bottom));z-index:40;min-height:28px;padding:.35em .7em;
   color:#fff4cf;background:#253c3bea;border:1px solid #e5c08a;border-radius:7px;
   font:700 clamp(11px,2.5cqh,16px)/1.15 system-ui,sans-serif;
 }
@@ -435,3 +435,32 @@
   .hb-fair-board { width:min(79%,135cqh); }
   #harbor .hb-fair-card button,#harbor .hb-fair-board footer button { min-height:36px; }
 }
+/* Shared safe rails keep navigation separate from props on every scene. */
+#harbor { --hb-control:clamp(48px,10cqh,84px);--hb-edge:clamp(12px,2.5cqh,26px); }
+#harbor .hb-toolbar { top:max(var(--hb-edge),env(safe-area-inset-top));right:max(var(--hb-edge),env(safe-area-inset-right));gap:clamp(8px,1cqw,16px); }
+#harbor .hb-toolbar > button { width:var(--hb-control);height:var(--hb-control);min-width:48px;min-height:48px; }
+#harbor .hb-place.hb-forward {
+  left:auto;top:auto;right:max(var(--hb-edge),env(safe-area-inset-right));bottom:max(var(--hb-edge),env(safe-area-inset-bottom));
+  translate:none;width:var(--hb-control);height:var(--hb-control);aspect-ratio:1;padding:0;border:0;background:none;box-shadow:none;
+}
+#harbor .pw-sort-again {
+  left:auto;right:max(var(--hb-edge),env(safe-area-inset-right));bottom:max(var(--hb-edge),env(safe-area-inset-bottom));
+  translate:none;width:var(--hb-control);height:var(--hb-control);padding:0;
+}
+#harbor :is(.hb-key,.hb-search-clue):has(> .hb-ui-icon) { border:0;background:none;box-shadow:none; }
+#harbor :is(.hb-key,.hb-search-clue) > .hb-ui-icon { width:100%;height:100%;padding:0; }
+#harbor .hb-search-clue { width:clamp(44px,8cqh,66px);height:clamp(44px,8cqh,66px); }
+#harbor .hb-search-meter { left:max(var(--hb-edge),env(safe-area-inset-left));top:max(var(--hb-edge),env(safe-area-inset-top)); }
+.hb-collection-bag {
+  position:absolute;z-index:4;pointer-events:none;aspect-ratio:1;width:clamp(100px,27cqh,240px);
+  right:calc(var(--hb-control) + max(var(--hb-edge),env(safe-area-inset-right)) + 2cqw);
+  bottom:max(1cqh,env(safe-area-inset-bottom));filter:drop-shadow(0 .5cqh .4cqh #293b3a55);
+}
+.hb-collection-bag > img { position:absolute;inset:0;width:100%;height:100%;object-fit:contain; }
+.hb-collection-stock { position:absolute;left:17%;top:13%;width:67%;height:36%;overflow:hidden;z-index:2; }
+.hb-collection-stock > .sort-scrap { position:absolute;left:50%;top:67%;width:62%;height:91%;object-fit:contain;translate:-50% -50%;rotate:-10deg;filter:brightness(.9) saturate(.85); }
+.hb-collection-stock > .sort-scrap:first-child:not(:only-child) { left:27%;rotate:-20deg; }
+.hb-collection-stock > .sort-scrap:nth-child(2) { left:73%;rotate:15deg; }
+.hb-collection-stock > .sort-scrap:nth-child(3) { top:51%;left:50%;rotate:-6deg; }
+.hb-collection-bag > .hb-bag-lip { z-index:3; }
+#harbor .hb-toolbar > button:has(> .hb-painted-control) { padding:0;border:0;background:none;box-shadow:none; }

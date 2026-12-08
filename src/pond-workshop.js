@@ -92,7 +92,7 @@ let cleanup;
 
 export function sortingArtwork(pieces) {
   const litter = [...new Set(pieces.map(([file]) => file))];
-  return [sortingStation, sortingCloud, sortingBag, sortingBagFront, 'harbor-ui-arrow.png', ...sortingBoats, ...sortingSpriteFiles, ...litter];
+  return [sortingStation, sortingCloud, sortingBag, sortingBagFront, 'harbor-ui-arrow-v2.png', ...sortingBoats, ...sortingSpriteFiles, ...litter];
 }
 
 export function run(mode = 'play', hosted = {}, campaign) {
@@ -243,8 +243,8 @@ export function run(mode = 'play', hosted = {}, campaign) {
     const title = state.scene === 'title';
     const current = yardPieces()[state.item];
     const finished = sortingOnly && !current;
-    const trayWidth = sortingOnly ? 17.7 : 11;
-    const trayY = sortingOnly ? 86.6 : 88.4;
+    const trayWidth = sortingOnly ? 15 : 11;
+    const trayY = sortingOnly ? 83 : 88.4;
     const trayX = sortingOnly ? 55 : 50;
     const bag = sortingOnly ? sortingBag : tote;
     const stock = sortingOnly && current ? yardPieces().slice(state.item + 1, state.item + 3) : [];
@@ -254,9 +254,9 @@ export function run(mode = 'play', hosted = {}, campaign) {
         <button class="pw-bin pw-${bin.key}" aria-label="${bin.name}" data-drop="${bin.key}" ${state.scene === 'sort' ? '' : 'tabindex="-1"'} style="${coordinates(bin.x, bin.y, bin.width)};--n:${index}">${binParts(bin)}</button>`).join('')}
       ${title ? `<div class="pw-title"><span>Earth Care</span><strong>Rangers</strong></div>
         <button class="pw-play pw-button" data-act="play" aria-label="Play Earth Care Rangers">${symbol('play')}<span>Play</span></button>` :
-        `${picture(bag, trayX, trayY, trayWidth, 'pw-tray')}${bagStock}${current ? itemButton(current[0], current[1], trayX, sortingOnly ? 82.7 : 85.5, sortingOnly ? 9.3 : 7.6) : ''}
+        `${picture(bag, trayX, trayY, trayWidth, 'pw-tray')}${bagStock}${current ? itemButton(current[0], current[1], trayX, sortingOnly ? 77.5 : 85.5, sortingOnly ? 9.3 : 7.6) : ''}
           ${current || sortingOnly ? picture(sortingOnly ? sortingBagFront : bag, trayX, trayY, trayWidth, 'pw-tray-front') : ''}
-          ${finished ? `<button class="pw-button pw-sort-again" data-act="${campaign ? 'continue-harbor' : 'play'}" aria-label="${campaign ? 'Go to the ferry' : 'Sort again'}">${campaign ? icon('harbor-ui-arrow.png', 'hb-ui-icon') : symbol('replay')}</button>` : ''}
+          ${finished ? `<button class="pw-button pw-sort-again" data-act="${campaign ? 'continue-harbor' : 'play'}" aria-label="${campaign ? 'Go to the ferry' : 'Sort again'}">${campaign ? icon('harbor-ui-arrow-v2.png', 'hb-ui-icon') : symbol('replay')}</button>` : ''}
           ${state.scene === 'lift' ? `<div class="pw-crane" aria-hidden="true"><i class="pw-trolley"></i><div class="pw-line">${icon('ranger-hook.png')}</div></div>` : ''}`}</div>`,
       finished ? 'Thanks for keeping the beach clean!' : sortingOnly ? (state.item ? 'Where does this go?' : 'Drag each piece into a bin, or tap the piece and then tap a bin.') :
       title ? 'Earth Care Rangers' : state.scene === 'lift' ? 'Next stop: the workshop!' :

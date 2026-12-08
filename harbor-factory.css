@@ -633,3 +633,48 @@
 @container (max-height:300px) {
   .hc-result { top:35%;width:min(34cqw,58cqh); }
 }
+/* The PNG already includes its painted frame: never add a second large panel. */
+#harbor button.hf-action.hb-key {
+  left:85%;top:73%;width:clamp(52px,12cqh,92px);height:clamp(52px,12cqh,92px);
+  aspect-ratio:1;min-height:0;min-width:0;padding:0;border:0;border-radius:20%;
+  background:none;box-shadow:none;display:grid;place-items:center;
+  filter:drop-shadow(0 .5cqh .45cqh #40281966);transition:scale .15s,filter .15s;
+}
+#harbor button.hf-action.hb-key > .hb-ui-icon { width:100%;height:100%;padding:0; }
+#harbor button.hf-action.hb-key:hover { scale:1.05;filter:brightness(1.06) drop-shadow(0 .5cqh .45cqh #40281966); }
+#harbor button.hf-action.hb-key:active { scale:.95; }
+#harbor button.hf-action.hb-key:focus-visible { outline:3px solid #fff0ad;outline-offset:5px; }
+/* A small, consistent action control, clear of the material and navigation. */
+#harbor button.hf-action.hb-key { left:auto;top:auto;right:max(var(--hb-edge),env(safe-area-inset-right));bottom:max(var(--hb-edge),env(safe-area-inset-bottom));translate:none;width:var(--hb-control);height:var(--hb-control); }
+/* A guided first choice, followed by a quiet shelf of additional crafts. */
+#harbor .hc-book.hc-craft-menu {
+  width:min(84cqw,146cqh);max-height:88cqh;top:50%;padding:2cqh 2cqw;
+  background:#f7e7c9f5;color:#284b47;border:2px solid #bf9660;border-radius:2.5cqh;
+  box-shadow:0 1cqh 3cqh #221e2466;overflow:auto;
+}
+.hc-craft-menu-header { display:flex;align-items:center;justify-content:center;gap:1cqw;height:7cqh;min-height:27px; }
+.hc-craft-menu-header h2 { margin:0;font-size:clamp(18px,4.5cqh,34px); }
+.hc-menu-sheet { width:5.5cqh;height:5.5cqh; }
+.hc-menu-sheet img { width:100%;height:100%; }
+#harbor .hc-craft-menu > .hc-craft-featured { display:grid;grid-template-columns:1fr 1fr;gap:2cqw;padding:1.8cqh 0 1.5cqh; }
+#harbor .hc-craft-menu .hc-craft-card {
+  min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.5cqh;padding:1cqh 1cqw;
+  border:1px solid #a38459;border-radius:1.8cqh;background:#dce6ca;box-shadow:0 .45cqh #9a895b;
+  color:#284b47;font-size:clamp(13px,3.2cqh,25px);transition:translate .15s,background .15s,filter .15s;
+}
+#harbor .hc-craft-menu .hc-craft-hero { height:32cqh;min-height:104px; }
+#harbor .hc-craft-menu .hc-craft-card > svg { display:block;width:100%;height:100%;min-height:0; }
+#harbor .hc-craft-menu .hc-craft-card-label { display:flex;justify-content:space-between;align-items:center;gap:.5cqw;width:100%;color:inherit;font:inherit; }
+#harbor .hc-craft-menu .hc-craft-play { display:flex;align-items:center;gap:.5cqw;color:#345a50;font:inherit; }
+#harbor .hc-craft-menu .hc-craft-play > .hb-ui-icon { width:clamp(24px,5.5cqh,40px);height:clamp(24px,5.5cqh,40px); }
+#harbor .hc-craft-menu > .hc-craft-extras { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1cqw;padding:.5cqh 0; }
+#harbor .hc-craft-menu .hc-craft-small { height:18cqh;min-height:65px;font-size:clamp(10px,2.5cqh,19px);background:#eee6d5; }
+#harbor .hc-craft-menu .hc-craft-small .hc-craft-play > .hb-ui-icon { width:clamp(17px,3.7cqh,27px);height:clamp(17px,3.7cqh,27px); }
+#harbor .hc-craft-menu .hc-craft-card:disabled { opacity:.55;filter:saturate(.4);box-shadow:none; }
+#harbor .hc-craft-menu .hc-craft-card:enabled:hover { background:#e9efd8;translate:0 -.4cqh; }
+#harbor .hc-craft-menu .hc-book-make { padding:.6cqh 1cqw;margin-top:1.5cqh;border-radius:1cqh;background:#315f52;color:#fff1d0;font-size:clamp(13px,2.7cqh,22px); }
+#harbor .hc-craft-menu .hc-book-make .hb-ui-icon { width:1.5em;height:1.5em; }
+#harbor .hc-book-back { width:var(--hb-control);height:var(--hb-control);min-height:48px;right:max(var(--hb-edge),env(safe-area-inset-right));bottom:max(var(--hb-edge),env(safe-area-inset-bottom));padding:0!important;border:0!important;background:none!important;box-shadow:none!important; }
+#harbor .hc-book-back > .hb-ui-icon { width:100%;height:100%; }
+.hc-craft-hero > .hc-craft-preview { display:block;width:100%;height:100%;min-height:0;object-fit:contain;padding:.5cqh 2cqw; }
+#harbor .hb-place.hb-forward.hb-hint::after { content:none; }

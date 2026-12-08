@@ -1,6 +1,6 @@
 import { foldDiagram, nextPaperCraft, paperCrafts, paperFigure } from './paper-folds.js';
 import { bindPaperFold } from './origami-motion.js';
-import { harborBackdrop, uiIcon } from './harbor-view.js';
+import { harborBackdrop, picture, uiIcon } from './harbor-view.js';
 
 const workbench = () => harborBackdrop('harbor-overhead-planting.webp');
 function lessonButton(key, label, classes = '', icon = '', showLabel = false) {
@@ -24,17 +24,23 @@ export function craftScene(state) {
   if (!craft) {
     const available = nextPaperCraft(state.crafts);
     const atMill = state.phase === 'factory';
-    const choices = Object.entries(paperCrafts).map(([key, item]) => {
+    const card = (key, hero = false) => {
+      const item = paperCrafts[key];
       const unlocked = state.crafts.includes(key);
-      const firstFairChoice = state.litterVersion === 4 && !state.crafts.length && (key === 'plane' || key === 'boat');
+      const firstFairChoice = atMill && !state.crafts.length && (key === 'plane' || key === 'boat');
       const fresh = atMill && (key === available || firstFairChoice);
-      return `<button data-hb="craft-pick-${key}" ${unlocked || fresh ? '' : 'disabled'}>
-        ${paperFigure(item)}<strong>${item.name}</strong>${uiIcon(fresh || unlocked ? 'play' : 'lock')}</button>`;
-    }).join('');
-    const note = available && !atMill ? `Make another sheet at the mill to unlock the ${paperCrafts[available].name.toLowerCase()}.` : atMill && !state.crafts.length ? 'Make a plane to fly or a boat to race.' : 'Pick a model to fold.';
-    return [`${workbench()}<section class="hc-book" aria-label="Paper craft book"><h2>Crafts</h2>
-      <div>${choices}</div>
-      ${available && !atMill ? '<button class="hc-book-make" data-hb="craft-make-sheet">Make paper</button>' : ''}</section>
+      const enabled = unlocked || fresh;
+      const names = { plane:'Plane', boat:'Boat', tulip:'Flower', dog:'Puppy', cup:'Cup', bookmark:'Bookmark' };
+      return `<button type="button" class="hc-craft-card ${hero ? 'hc-craft-hero' : 'hc-craft-small'}" data-hb="craft-pick-${key}" aria-label="${enabled ? 'Make' : 'Locked'} ${item.name.toLowerCase()}" ${enabled ? '' : 'disabled'}>
+        ${hero ? picture(`harbor-welcome-${key}.png`, 'hc-craft-preview') : paperFigure(item)}<span class="hc-craft-card-label"><strong>${names[key]}</strong>
+        <span class="hc-craft-play">${uiIcon(enabled ? 'play' : 'lock')}${hero ? `<span>${key === 'plane' ? 'Fly' : 'Race'}</span>` : ''}</span></span></button>`;
+    };
+    const note = available && !atMill ? `Make another sheet at the mill to unlock the ${paperCrafts[available].name.toLowerCase()}.` : atMill && !state.crafts.length ? 'Your recycled paper is ready. Choose a plane to fly or a boat to race.' : 'Pick a model to fold.';
+    return [`${workbench()}<section class="hc-book hc-craft-menu" aria-label="Paper craft book">
+      <header class="hc-craft-menu-header"><span class="hc-menu-sheet" aria-hidden="true">${uiIcon('paper')}</span><h2>Fold & play</h2></header>
+      <div class="hc-craft-featured">${card('plane',true)}${card('boat',true)}</div>
+      <div class="hc-craft-extras" aria-label="More paper crafts">${['tulip','dog','cup','bookmark'].map(key => card(key)).join('')}</div>
+      ${available && !atMill ? `<button type="button" class="hc-book-make" data-hb="craft-make-sheet">${uiIcon('paper')} Make paper</button>` : ''}</section>
       ${atMill ? '' : lessonButton('craft-done','Back to the fair','hc-book-back','back')}`,
     note];
   }

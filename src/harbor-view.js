@@ -8,8 +8,8 @@ export const at = (x, y, size) => `--x:${x}%;--y:${y}%;--size:${size}%`;
 
 const iconArt = {
   play:'harbor-welcome-painted-play.png', crank:'harbor-welcome-painted-retry.png',
-  arrow:'harbor-ui-arrow.png', back:'harbor-ui-arrow.png', up:'harbor-ui-arrow.png', down:'harbor-ui-arrow.png',
-  check:'harbor-ui-check.png', search:'harbor-ui-search.png', dry:'harbor-ui-dry.png', time:'harbor-ui-time.png', wash:'harbor-ui-wash.png',
+  arrow:'harbor-ui-arrow-v2.png', back:'harbor-ui-arrow-v2.png', up:'harbor-ui-arrow-v2.png', down:'harbor-ui-arrow-v2.png',
+  check:'harbor-ui-check-v2.png', search:'harbor-ui-search-v2.png', dry:'harbor-ui-dry.png', time:'harbor-ui-time.png', wash:'harbor-ui-wash.png',
   paper:'harbor-ui-paper.png', device:'harbor-ui-device.png', lock:'harbor-ui-lock.png', hand:'harbor-ui-hand.png',
 };
 export const uiIcon = name => picture(iconArt[name], `hb-ui-icon hb-ui-${name}`);
@@ -35,6 +35,14 @@ export const harborBackdrop = (file, camera = '') => {
     `<div class="hb-air hb-air-${water}" aria-hidden="true">${outdoor ? picture('beach-coastal-cloud.png') : ''}<i></i><i></i><i></i></div>`;
 };
 const backdrop = harborBackdrop;
+function collectionBag(stock = '') {
+  return `<div class="hb-bag hb-collection-bag" aria-hidden="true">
+    ${picture('beach-kraft-bag.png', 'hb-bag-base')}
+    <div class="hb-collection-stock">${stock}</div>
+    ${picture('beach-kraft-bag-lip.png', 'hb-bag-lip')}
+  </div>`;
+}
+
 const forward = label => control('forward', label, uiIcon('arrow'), 91, 85, 7, 'hb-key hb-forward hb-hint');
 const ferry = (route, loaded = false) => `<div class="hb-ferry${loaded ? ' hb-loaded' : ''}">${picture('harbor-ferry.png')}
   <i class="hb-cargo-anchor"></i>${loaded ? `<div class="hb-deck-bin">${binRig(route, asset)}</div>` : ''}</div>`;
@@ -58,7 +66,7 @@ export function caseScene() {
   return [`${backdrop('harbor-fair-opening.webp')}
     <div class="hb-fair-story"><h1>Craft Fair</h1></div>
     ${prop('harbor-gull.png', 65, 39, 16, 'hb-gull hb-fair-gull')}
-    ${prop('beach-kraft-bag.png', 80, 82, 15, 'hb-bag')}
+    ${collectionBag()}
     ${control('case', 'Catch the scrap of paper and start the beach cleanup',
       picture(litterPiece('sheet')[0]) + uiIcon('hand'), 54, 70, 16, 'hb-fair-task')}`,
   'The wind scattered the craft fair supplies. Catch a piece of paper to start the beach cleanup.'];
@@ -82,7 +90,6 @@ export function cleanupScene(state) {
     return `<button type="button" class="hb-place hb-litter hb-litter-${pose}" style="${at(x, y, size)};--litter-turn:${turn}deg;--litter-visual:${size}cqw" data-hb="pick-${index}" aria-label="Pick up ${label.toLowerCase()}">${scrapRig(file, asset)}</button>`;
   }).join('');
   const bagStock = state.picked.slice(-3).map(index => scrapRig(litterPiece(area.pieces[index][0])[0], asset)).join('');
-  const [bagX, bagY] = area.bag;
   return [`${backdrop(area.art)}
     <div class="hb-search-meter">
       <div class="hb-search-track" role="progressbar" aria-label="Litter collected" aria-valuetext="${coreCount} of ${area.required} main finds${bonusTotal ? ` and ${bonusCount} of ${bonusTotal} extra finds` : ''}" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${count}" style="--filled:${count / total * 100}%">
@@ -91,9 +98,7 @@ export function cleanupScene(state) {
       ${count === total ? '' : `<button class="hb-search-clue" type="button" data-hb="clue" aria-label="Show a hint for one hidden item">${uiIcon('search')}</button>`}
       ${state.litterVersion === 3 && !state.clueUsed ? `<span class="hb-unaided" aria-label="Scout challenge: find all main pieces without the magnifier" title="Find all main pieces without the magnifier">${uiIcon(finished ? 'check' : 'search')}</span>` : ''}
     </div>
-    ${prop('beach-kraft-bag.png', bagX, bagY, 15, 'hb-bag')}
-    ${bagStock ? `<div class="hb-place hb-prop hb-bag-stock" style="${at(bagX, bagY - 4, 9.4)}" aria-hidden="true">${bagStock}</div>` : ''}
-    ${prop('beach-kraft-bag-lip.png', bagX, bagY, 15, 'hb-bag-lip')}
+    ${collectionBag(bagStock)}
     ${pieces}${state.area === 1 ? control('gull', 'Watch the gull', picture('harbor-gull.png'), 18, 41, 9, 'hb-gull hb-decoy') : ''}
 
     ${finished ? forward('Take this bag to the sorting bins') : ''}`,

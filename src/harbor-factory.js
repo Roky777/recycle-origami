@@ -189,7 +189,7 @@ export function workshopScene(state, intro) {
     ${mode === 'roll' ? '<i class="hf-rolled-sheen" aria-hidden="true"></i>' : ''}
     ${mode && !step.options ? gestureGuide(mode) : ''}
     ${mode ? '<div class="hf-gesture-meter" aria-hidden="true"><i></i></div>' :
-      `<button type="button" class="hf-action hb-key" data-hb="work" aria-label="${step.label}">${uiIcon(iconFor[step.action])}<span>${cues[step.action]}</span></button>`}
+      `<button type="button" class="hf-action hb-key" data-hb="work" aria-label="${step.label}">${uiIcon(iconFor[step.action])}<span class="sort-sr-only">${cues[step.action]}</span></button>`}
   </div>
   <div class="hf-steps" aria-hidden="true">${route.steps.map((_, i) => `<i class="${i <= state.step ? 'hf-visited' : ''}" style="--hue:${route.hue}"></i>`).join('')}</div>`, mode ? caption : step.label + '.'];
 }

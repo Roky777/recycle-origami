@@ -98,11 +98,29 @@ const binWidth = 320;
 const binHeight = 360;
 const outline = `fill="none" stroke="${ink}" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"`;
 
+function fittedPaintMark(kind, asset) {
+  // Corners follow each front panel, leaving the mouth, bottom trim and wheels clear.
+  const [a,b,c,d] = {
+    food: [[89,198],[242,197],[234,291],[99,291]],
+    paper: [[96,177],[245,177],[245,270],[96,270]],
+    reuse: [[68,172],[211,177],[197,268],[80,262]],
+  }[kind];
+  const image = matrix => `<image width="1" height="1" preserveAspectRatio="none" transform="matrix(${matrix.join(' ')})" href="${asset(`harbor-bin-${kind}-paint.png`)}"/>`;
+  return `<g data-bin-plaque opacity=".91">
+    <defs><clipPath id="plaque-a-${kind}"><polygon points="${[a,b,c].map(p=>p.join(',')).join(' ')}"/></clipPath>
+    <clipPath id="plaque-b-${kind}"><polygon points="${[a,c,d].map(p=>p.join(',')).join(' ')}"/></clipPath></defs>
+    <g clip-path="url(#plaque-a-${kind})">${image([b[0]-a[0],b[1]-a[1],c[0]-b[0],c[1]-b[1],...a])}</g>
+    <g clip-path="url(#plaque-b-${kind})">${image([c[0]-d[0],c[1]-d[1],d[0]-a[0],d[1]-a[1],...a])}</g>
+  </g>`;
+}
+
 export function binRig(kind, asset) {
   const design = paintedBins[kind];
   const face = design.eyes.map(([x, y, size], i) => eyes(kind, asset, x, y, size, i === 1)).join('');
   const teeth = Array.from({ length: { food: 1, paper: 3, reuse: 2 }[kind] }, () => faceImage(asset, 'tooth', 0, 0, 15, 15)).join('');
   const layer = name => design.cuts[name] ? `<image data-panel="${name}" width="${binWidth}" height="${binHeight}" href="${asset(paintedPanel(kind, name))}"/>` : '';
+  // Painted on the body, below the mouth: markings never follow the hinged lid.
+  const plaque = fittedPaintMark(kind, asset);
   return `<svg class="sort-rig" data-rig="${kind}" viewBox="0 0 ${binWidth} ${binHeight}" aria-hidden="true" ${outline}>
     <defs>
       <clipPath id="sorting-mouth-${kind}"><path data-mouth-clip/></clipPath>
@@ -111,7 +129,7 @@ export function binRig(kind, asset) {
       </linearGradient>
     </defs>
     <g data-undercarriage>${layer('rear-wheel')}${layer('front-wheel')}</g>
-    <g data-body>${layer('side')}${layer('front')}${layer('base')}${layer('crown')}${design.eyesOnLid ? '' : face}
+    <g data-body>${layer('side')}${layer('front')}${layer('base')}${layer('crown')}${plaque}${design.eyesOnLid ? '' : face}
       <g data-mouth clip-path="url(#sorting-mouth-${kind})">
         <path data-cavity fill="url(#sorting-throat-${kind})" stroke="none"/>
         <g data-jaw-mesh stroke="none" opacity=".43"></g>
@@ -330,6 +348,7 @@ const effects = {
 };
 
 export const sortingSpriteFiles = [
+  ...Object.keys(paintedBins).map(kind => `harbor-bin-${kind}-paint.png`),
   ...Object.entries(paintedBins).flatMap(([kind, rig]) => [paintedBrow(kind), ...Object.keys(rig.cuts).map(panel => paintedPanel(kind, panel))]),
   ...Object.keys(scraps).map(scrapPng),
   ...Object.keys(faceSprites).filter(name => !name.startsWith('brow-')).map(name => `beach-face-${name}.png`),

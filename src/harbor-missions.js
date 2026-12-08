@@ -54,7 +54,8 @@ export const millSheet = 'harbor-wet-sheet.png';
 
 export const litterPiece = key => litter[key];
 export const cargoKeys = ['paper', 'food', 'reuse'];
-export const fairOrder = [1,0,2];
+// Start with paper on every fresh run, independent of the map's array order.
+export const fairOrder = cargoKeys.map(kind => harborHunts.findIndex(area => area.route === kind));
 
 // Every action has a visible material output or change before the next control lights up.
 export const routes = {

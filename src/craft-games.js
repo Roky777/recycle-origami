@@ -6,6 +6,7 @@ import { at, harborBackdrop, picture, uiIcon } from './harbor-view.js';
 const portrait = matchMedia('(orientation: portrait)');
 
 const nurseryArt = 'harbor-seed-tray.png';
+const seedArt = 'harbor-planting-seed.png';
 const planterArt = 'harbor-planter.png';
 const games = {
   boat: { title: 'Cove Cup', rule: 'Drag left or right. Ride the bright currents and steer around rocks.', done: 'Race complete!', art: 'harbor-shore.webp' },
@@ -44,8 +45,13 @@ function cupBoard() {
 
 function activityBoard(kind) {
   if (kind === 'food') return `<div class="cg-nursery">${picture(nurseryArt)}<div>
-    ${Array.from({length:6}, (_, index) => gameButton(`water-${index}`, '', `aria-label="Plant seed in cell ${index+1}"`)).join('')}
-    </div></div><div class="cg-watering-tool" aria-hidden="true">${picture(overheadCan)}${waterNozzle}</div><i class="cg-water-flow" aria-hidden="true"></i>`;
+    ${Array.from({length:6}, (_, index) => gameButton(`water-${index}`, picture(seedArt, 'cg-planted-seed'), `aria-label="Plant seed in cell ${index+1}"`)).join('')}
+    </div></div>
+    <button type="button" class="cg-seed-tool" aria-label="Pick up a seed" data-seed-tool>
+      <span class="cg-seed-pile">${Array.from({length:5}, () => picture(seedArt)).join('')}</span>
+    </button>
+    <div class="cg-plant-demo" aria-hidden="true">${picture(seedArt)}${picture('harbor-ui-hand.png')}</div>
+    <div class="cg-watering-tool" role="button" tabindex="0" aria-label="Drag the watering can over the planted cells" hidden>${picture(overheadCan)}${waterNozzle}</div><i class="cg-water-flow" aria-hidden="true"></i>`;
   if (kind === 'dog') return `<div class="cg-dog-face">${paperFigure(paperCrafts.dog)}
     <div>${['Left eye','Right eye','Nose'].map((label,i) => gameButton(`draw-${i}`, '', `aria-label="${label}"`)).join('')}</div></div>`;
   if (kind === 'tulip') return `<div class="cg-flower-card" aria-hidden="true">${craftPiece(kind)}</div><div class="cg-color-row">
@@ -120,7 +126,7 @@ export function mountProjectGame(node, cue, recordRun, announce = () => {}) {
       button.setAttribute('aria-current', index === order[round] ? 'true' : 'false');
     });
   }
-  function choose(button,index) {
+  function choose(button,index,watering = false) {
     if (finished || shiftingLight || button.classList.contains('cg-done')) return;
     if ((kind === 'tulip' || kind === 'bookmark') && index !== order[round] || kind === 'reuse' && index !== sunnySpots[round]) {
       button.classList.remove('cg-wrong');
@@ -134,8 +140,23 @@ export function mountProjectGame(node, cue, recordRun, announce = () => {}) {
       button.classList.add('cg-seeded');
       button.setAttribute('aria-label', `Water cell ${index+1}`);
       cue('paper');
+      const planted = choices.filter(cell => cell.classList.contains('cg-seeded')).length;
+      result.textContent = `Seeds ${planted} / 6`;
+      node.querySelector('.cg-plant-demo')?.remove();
+      choices.forEach(cell => cell.classList.remove('cg-plant-next'));
+      choices.find(cell => !cell.classList.contains('cg-seeded'))?.classList.add('cg-plant-next');
+      if (planted === 6) {
+        node.classList.remove('cg-seeding');
+        node.classList.add('cg-water-stage');
+        node.querySelector('.cg-seed-tool').hidden = true;
+        node.querySelector('.cg-watering-tool').hidden = false;
+        result.textContent = 'Water 0 / 6';
+        message.textContent = 'Hold the spout over each planted cell.';
+        announce(message.textContent);
+      }
       return;
     }
+    if (kind === 'food' && !watering) return;
     if (kind === 'food' || kind === 'dog') button.classList.add('cg-done');
     if (kind === 'bookmark') button.classList.add('cg-bookmarked');
     if (kind === 'reuse') {
@@ -146,14 +167,24 @@ export function mountProjectGame(node, cue, recordRun, announce = () => {}) {
     cue(kind === 'food' ? 'pour' : 'paper');
     round++;
     const total = kind === 'food' ? 6 : 3;
-    result.textContent = `${round} / ${total}`;
+    result.textContent = `${kind === 'food' ? 'Water ' : ''}${round} / ${total}`;
     if (round === total) {
       if (kind === 'food') {
         const nursery = node.querySelector('.cg-nursery');
-        nursery.classList.add('cg-sprouted');
+        nursery.classList.add('cg-growing');
         node.querySelector('.cg-watering-tool').hidden = true;
         node.classList.remove('cg-pouring');
-        nursery.querySelector('img').src = new URL('../assets/harbor-sprout-tray.png', import.meta.url).href;
+        nursery.insertAdjacentHTML('beforeend', `<span class="cg-grow-clock" aria-hidden="true">${uiIcon('time')}</span>`);
+        setTimeout(() => {
+          if (!node.isConnected) return;
+          nursery.querySelector('img').src = new URL('../assets/harbor-sprout-tray.png', import.meta.url).href;
+          nursery.classList.remove('cg-growing');
+          nursery.classList.add('cg-sprouted');
+          nursery.querySelector('.cg-grow-clock').remove();
+          result.textContent = '6 / 6';
+          finish();
+        }, 1500);
+        return;
       }
       return finish();
     }
@@ -172,14 +203,48 @@ export function mountProjectGame(node, cue, recordRun, announce = () => {}) {
   }
   choices.forEach((button,index) => button.addEventListener('click', () => choose(button,index)));
   if (kind === 'food') {
+    node.classList.add('cg-seeding');
+    choices[0].classList.add('cg-plant-next');
+    result.textContent = 'Seeds 0 / 6';
+    const seed = node.querySelector('.cg-seed-tool');
+    seed.addEventListener('click', () => {
+      choices.find(cell => !cell.classList.contains('cg-seeded'))?.focus();
+    });
+    carryTool(seed, null, (x,y) => {
+      const index = choices.indexOf(document.elementFromPoint(x,y)?.closest('[data-cg]'));
+      if (index >= 0) choose(choices[index],index);
+    });
     const can = node.querySelector('.cg-watering-tool');
-    carryTool(can, () => {
-      const { clientX, clientY } = positionWater(node, can);
+    const wetness = Array(6).fill(0);
+    const waterCell = (index, dt) => {
+      if (index < 0 || !choices[index].classList.contains('cg-seeded') || choices[index].classList.contains('cg-done')) return;
+      wetness[index] += dt;
+      choices[index].style.setProperty('--wet', Math.min(1,wetness[index]/750));
+      if (wetness[index] >= 750) choose(choices[index],index,true);
+    };
+    let last;
+    function flow(now) {
+      if (!node.isConnected || can.hidden || !can.classList.contains('cg-tool-held')) return;
+      const {clientX,clientY} = positionWater(node,can);
       const index = choices.indexOf(document.elementFromPoint(clientX,clientY)?.closest('[data-cg]'));
-      const overSoil = index >= 0 && choices[index].classList.contains('cg-seeded');
-      node.classList.toggle('cg-pouring', overSoil);
-      if (overSoil) choose(choices[index],index);
-    }, null, () => node.classList.remove('cg-pouring'));
+      node.classList.toggle('cg-pouring', index >= 0);
+      waterCell(index, Math.min(50,now-(last ?? now)));
+      last=now;
+      requestAnimationFrame(flow);
+    }
+    can.addEventListener('pointerdown', () => { last=undefined; requestAnimationFrame(flow); });
+    // Keyboard alternative: focus the can, then use Enter/Space on planted cells.
+    can.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      choices.find(cell => !cell.classList.contains('cg-done'))?.focus();
+    });
+    choices.forEach((cell,index) => cell.addEventListener('keydown', event => {
+      if (!node.classList.contains('cg-water-stage') || (event.key !== 'Enter' && event.key !== ' ')) return;
+      event.preventDefault();
+      waterCell(index,750);
+    }));
+    carryTool(can, null, null, () => node.classList.remove('cg-pouring'));
   }
   if (kind === 'reuse') carryTool(node.querySelector('.cg-carry-planter'), null, (x,y) => {
     const index = choices.indexOf(document.elementFromPoint(x,y)?.closest('[data-cg]'));
